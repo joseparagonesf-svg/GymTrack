@@ -140,8 +140,8 @@ section:not([hidden]){animation:rise .3s ease-out}
   <button type="button" data-v="routines" aria-pressed="true">Rutinas</button>
   <button type="button" data-v="feed" aria-pressed="false">Registro</button>
   <button type="button" data-v="progress" aria-pressed="false">Progreso</button>
-  <button type="button" data-v="friends" aria-pressed="false">Amigos</button>
   <button type="button" data-v="settings" aria-pressed="false">Perfil</button>
+  <button type="button" data-v="friends" aria-pressed="false">Amigos</button>
   <button type="button" data-v="config" aria-pressed="false">Config.</button>
 </nav>
 <div class="msg" role="status" id="msg"></div>
@@ -181,7 +181,7 @@ section:not([hidden]){animation:rise .3s ease-out}
 
 <!-- Registro: entrenos de mis amigos -->
 <section id="vFeed" hidden>
-  <h2>Entrenos de tus amigos</h2>
+  <h2>Registro</h2>
   <ul class="log" id="feedList"></ul>
 </section>
 
@@ -302,7 +302,7 @@ const HTML_EN = {
   'Qué mostrar en la gráfica': 'What the chart shows', 'Apuntar una serie suelta': 'Log a single set', 'Fecha': 'Date', 'Peso (kg)': 'Weight (kg)', 'Series': 'Sets',
   'Repeticiones': 'Reps', 'Guardar': 'Save', 'Historial': 'History', 'Aún no hay ejercicios. Crea una rutina para empezar.': 'No exercises yet. Create a routine to start.',
   'Configuración': 'Settings', 'Editar perfil': 'Edit profile', 'Tu nombre de usuario (el que ven tus amigos)': 'Your username (what friends see)',
-  'Para entrar en la app sigues usando el mismo usuario o email de siempre.': 'You still sign in with your usual username or email.', 'Perfil': 'Profile', 'Mis entrenos': 'My workouts', 'Entrenos de tus amigos': "Friends' workouts", 'Idioma': 'Language', 'Exportar a Excel': 'Export to Excel',
+  'Para entrar en la app sigues usando el mismo usuario o email de siempre.': 'You still sign in with your usual username or email.', 'Perfil': 'Profile', 'Mis entrenos': 'My workouts', 'Registro': 'Log', 'Idioma': 'Language', 'Exportar a Excel': 'Export to Excel',
   'Descarga todos tus datos en un archivo .xlsx con tres hojas: series, entrenos y rutinas.': 'Download all your data as an .xlsx file with three sheets: sets, workouts and routines.',
   'Descargar Excel': 'Download Excel', 'Cuenta': 'Account', 'Cerrar sesión': 'Sign out', '¿Guardar los cambios en la rutina?': 'Save the changes to the routine?',
   'Has cambiado los ejercicios o las series. Si dices que sí, la rutina queda como el entreno de hoy.': 'You changed the exercises or sets. If you say yes, the routine will match today’s workout.',
@@ -582,21 +582,25 @@ $('pEdit').addEventListener('submit', async e => {
   if (r.error) { $('pMsg').textContent = r.error.code === '23505' ? tr(`El usuario «${u}» ya está cogido.`, `Username «${u}» is taken.`) : r.error.message; return; }
   myName = u; $('pMsg').textContent = tr(`Guardado. Ahora tus amigos te encuentran como «${u}».`, `Saved. Friends now find you as «${u}».`); renderProfile();
 });
-// Friends' workouts, newest first, each with its owner's username. Fetched when the tab opens.
+// My workouts plus my friends', newest first, each with its owner's username. Friends' part is fetched when the tab opens.
 let feed = null;
+const mix = f => ({
+  exercises: [...data.exercises, ...(f?.exercises || [])], entries: [...data.entries, ...(f?.entries || [])],
+  workouts: [...data.workouts.map(w => ({ ...w, mine: true })), ...(f?.workouts || [])]
+});
+const feedWho = w => w.mine ? (myName || tr('Tú', 'You')) : feed?.names[w.user_id];
 async function renderFeed() {
   const el = $('feedList');
-  if (!sb || !me) { el.innerHTML = `<li class="empty">${tr('Para ver entrenos de amigos necesitas entrar con una cuenta.', 'Sign in to see your friends’ workouts.')}</li>`; return; }
-  if (feed) el.innerHTML = logHtml(feed, false, w => feed.names[w.user_id]);
-  else el.innerHTML = `<li class="empty">${tr('Cargando…', 'Loading…')}</li>`;
+  el.innerHTML = logHtml(mix(feed), false, feedWho);
+  if (!sb || !me) return;
   await loadFriends();
   const ids = fr.list.map(f => f.id);
-  if (!ids.length) { feed = null; el.innerHTML = `<li class="empty">${tr('Añade amigos en la pestaña Amigos para ver aquí sus entrenos.', 'Add friends in the Friends tab to see their workouts here.')}</li>`; return; }
+  if (!ids.length) { feed = null; el.innerHTML = logHtml(mix(null), false, feedWho); return; }
   const res = await Promise.all(['exercises', 'workouts', 'entries'].map(k => sb.from(k).select('*').in('user_id', ids)));
-  const bad = res.find(r => r.error); if (bad) { el.innerHTML = `<li class="empty">${esc(bad.error.message)}</li>`; return; }
+  const bad = res.find(r => r.error); if (bad) { console.error(bad.error); return; }
   feed = { exercises: res[0].data, workouts: res[1].data.map(r => fromRow('workouts', r)), entries: res[2].data.map(r => fromRow('entries', r)),
     names: Object.fromEntries(fr.list.map(f => [f.id, f.name])) };
-  if (view === 'feed') el.innerHTML = logHtml(feed, false, w => feed.names[w.user_id]);
+  if (view === 'feed') el.innerHTML = logHtml(mix(feed), false, feedWho);
 }
 $('feedList').addEventListener('click', e => {
   const o = e.target.closest('[data-open]'); if (!o) return;
@@ -623,7 +627,7 @@ function logHtml(d, mine, who) {
         ${mine ? `<div class="bar"><span class="grow"></span><button class="ghost" type="button" data-wdel="${esc(w.id)}">${tr('Borrar entreno', 'Delete workout')}</button></div>` : ''}
       </div></div>
     </li>`;
-  }).join('') : `<li class="empty">${mine ? tr('Aún no hay entrenos. Empieza una rutina y al terminar aparecerá aquí.', 'No workouts yet. Start a routine and it will show up here when you finish.') : tr('Todavía no tiene entrenos.', 'No workouts yet.')}</li>`;
+  }).join('') : `<li class="empty">${mine ? tr('Aún no hay entrenos. Empieza una rutina y al terminar aparecerá aquí.', 'No workouts yet. Start a routine and it will show up here when you finish.') : who ? tr('Aún no hay entrenos tuyos ni de tus amigos. Empieza una rutina y aparecerá aquí.', 'No workouts from you or your friends yet. Start a routine and it will show up here.') : tr('Todavía no tiene entrenos.', 'No workouts yet.')}</li>`;
 }
 
 $('logList').addEventListener('click', async e => {
