@@ -257,7 +257,7 @@ section:not([hidden]){animation:rise .3s ease-out}
     <p id="acctEmail" style="white-space:normal"></p>
     <button type="button" id="out">Cerrar sesión</button>
   </div>
-  <p class="msg" style="text-align:center">GymTrack · versión 17-12 22:05</p>
+  <p class="msg" style="text-align:center">GymTrack · versión 17-12 23:10</p>
 </section>
 
 <!-- Perfil -->
@@ -373,6 +373,7 @@ async function safe(fn) {
 }
 
 function go(v) {
+  if (v !== view) $('fList').innerHTML = $('feedList').innerHTML = ''; // fresh visit: cards animate in once
   view = v;
   for (const [k, id] of [['routines','vRoutines'],['edit','vEdit'],['workout','vWorkout'],['feed','vFeed'],['progress','vProgress'],['settings','vSettings'],['config','vConfig'],['friends','vFriends'],['friend','vFriend']]) $(id).hidden = k !== v;
   for (const b of $('tabs').children) b.setAttribute('aria-pressed', b.dataset.v === v || (['edit', 'workout'].includes(v) && b.dataset.v === 'routines') || (v === 'friend' && b.dataset.v === 'friends'));
@@ -597,16 +598,24 @@ const mix = f => ({
 const feedWho = w => w.mine ? (myName || tr('Tú', 'You')) : feed?.names[w.user_id];
 async function renderFeed() {
   const el = $('feedList');
-  el.innerHTML = logHtml(mix(feed), false, feedWho);
+  show1(el, logHtml(mix(feed), false, feedWho));
   if (!sb || !me) return;
   await loadFriends();
   const ids = fr.list.map(f => f.id);
-  if (!ids.length) { feed = null; el.innerHTML = logHtml(mix(null), false, feedWho); return; }
+  if (!ids.length) { feed = null; refresh(el, logHtml(mix(null), false, feedWho)); return; }
   const res = await Promise.all(['exercises', 'workouts', 'entries'].map(k => sb.from(k).select('*').in('user_id', ids)));
   const bad = res.find(r => r.error); if (bad) { console.error(bad.error); return; }
   feed = { exercises: res[0].data, workouts: res[1].data.map(r => fromRow('workouts', r)), entries: res[2].data.map(r => fromRow('entries', r)),
     names: Object.fromEntries(fr.list.map(f => [f.id, f.name])) };
-  if (view === 'feed') el.innerHTML = logHtml(mix(feed), false, feedWho);
+  if (view === 'feed') refresh(el, logHtml(mix(feed), false, feedWho));
+}
+const show1 = (el, html) => el.innerHTML ? refresh(el, html) : (el.innerHTML = html);
+// Second pass after fetching: only redraw if something changed, and without the entrance animation, so it plays once.
+function refresh(el, html) {
+  const open = [...el.querySelectorAll('.wo.open [data-open]')].map(b => b.dataset.open);
+  const tmp = document.createElement('ul'); tmp.innerHTML = html.replace(/ anim/g, '');
+  for (const id of open) tmp.querySelector(`[data-open="${CSS.escape(id)}"]`)?.parentElement.classList.add('open');
+  if (tmp.innerHTML !== el.innerHTML.replace(/ anim/g, '')) el.innerHTML = tmp.innerHTML;
 }
 $('feedList').addEventListener('click', e => {
   const o = e.target.closest('[data-open]'); if (!o) return;
@@ -687,10 +696,10 @@ function renderFriends() {
   $('fInBox').hidden = !fr.incoming.length;
   $('fOut').innerHTML = fr.outgoing.map(f => row(f, `<span class="d">${tr('Pendiente', 'Pending')}</span><button type="button" data-rm="${f.fid}">${tr('Cancelar', 'Cancel')}</button>`)).join('');
   $('fOutBox').hidden = !fr.outgoing.length;
-  $('fList').innerHTML = fr.list.length ? fr.list.map((f, i) => `<div class="card anim" style="--i:${i}"><h3>${esc(f.name)}</h3>
+  show1($('fList'), fr.list.length ? fr.list.map((f, i) => `<div class="card anim" style="--i:${i}"><h3>${esc(f.name)}</h3>
       <div class="bar"><button type="button" class="pri" data-see="${esc(f.id)}">${tr('Ver registro', 'See log')}</button><button type="button" data-cmp="${esc(f.id)}">${tr('Comparar', 'Compare')}</button>
       <span class="grow"></span><button type="button" class="ghost" data-unf="${f.fid}">${tr('Quitar', 'Remove')}</button></div></div>`).join('')
-    : `<p class="empty">${tr('Aún no tienes amigos añadidos.', 'No friends added yet.')}</p>`;
+    : `<p class="empty">${tr('Aún no tienes amigos añadidos.', 'No friends added yet.')}</p>`);
 }
 $('fAdd').addEventListener('submit', async e => {
   e.preventDefault();
