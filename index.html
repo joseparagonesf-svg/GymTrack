@@ -1,0 +1,721 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>GymTrack</title>
+<meta name="theme-color" content="#14161a">
+<link rel="manifest" href="manifest.json">
+<link rel="icon" href="icon.svg">
+<link rel="apple-touch-icon" href="icon.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700&family=Barlow:wght@400;500;600&display=swap">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#f2f0eb,#14161a);--card:light-dark(#fff,#1f2227);--ink:light-dark(#16181c,#f2f0eb);--mut:light-dark(#5d6068,#a3a7af);--line:light-dark(#d9d6cf,#33373e);--acc:#ff5a1f;--acc-ink:#fff;--done:color-mix(in srgb,var(--acc) 22%,var(--card))}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+[hidden]{display:none!important}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Barlow,system-ui,sans-serif;overflow-x:clip}
+main{max-width:760px;margin:0 auto;padding:16px 16px 48px}
+h1,h2,h3,.big{font-family:"Barlow Condensed",Barlow,sans-serif;line-height:1.05;margin:0}
+h1{font-size:clamp(32px,7vw,44px)}
+h2{font-size:28px;margin:20px 0 12px}
+h3{font-size:22px}
+header{display:flex;flex-wrap:wrap;align-items:baseline;justify-content:space-between;gap:8px}
+#sync{font-size:13px;color:var(--mut)}
+nav{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px;margin:14px 0 4px}
+nav button{padding:0 4px;font-size:15px}
+select{font:inherit;font-size:16px;min-height:44px;width:100%;padding:8px 12px;border-radius:10px;border:1px solid var(--line);background:var(--card);color:var(--ink)}
+.pick{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px;align-items:end;margin-top:14px}
+button,input{font:inherit;font-size:16px}
+button{min-height:44px;padding:0 16px;border-radius:22px;border:1px solid var(--line);background:var(--card);color:var(--ink);cursor:pointer;font-weight:600}
+button[aria-pressed=true],button.pri{background:var(--acc);border-color:var(--acc);color:var(--acc-ink)}
+button.ghost{background:none;border-color:transparent;color:var(--mut)}
+button:focus-visible,input:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
+input{min-height:44px;width:100%;padding:8px 12px;border-radius:10px;border:1px solid var(--line);background:var(--card);color:var(--ink)}
+input[type=number]{text-align:center}
+label{display:block;font-size:13px;color:var(--mut);font-weight:600}
+form{display:grid;gap:10px}
+.bar{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-top:12px}
+.bar .grow{flex:1}
+.card{background:var(--card);border-radius:14px;padding:14px;margin-bottom:12px}
+.card p{margin:4px 0 12px;color:var(--mut);font-size:14px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.card .bar{margin:0}
+.ed{display:grid;grid-template-columns:minmax(0,1fr) 5.5em 44px;gap:8px;align-items:end;margin-bottom:8px}
+.sets{display:grid;grid-template-columns:2.5em minmax(0,1fr) minmax(0,1fr) 52px;gap:8px;align-items:center}
+.sets .h{font-size:13px;color:var(--mut);font-weight:600;text-align:center}
+.sets .n{font-weight:700;text-align:center}
+.sets .ok{padding:0;border-radius:10px}
+.sets.done input{background:var(--done);border-color:var(--acc)}
+.sets.done .ok{background:var(--acc);border-color:var(--acc);color:var(--acc-ink)}
+.sets+.sets{margin-top:8px}
+.row{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px}
+@media(max-width:520px){.row{grid-template-columns:repeat(2,minmax(0,1fr))}}
+.stats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin:18px 0 10px}
+.stats div{background:var(--card);border-radius:12px;padding:10px 12px}
+.big{font-size:32px;display:block}
+.stats small{color:var(--mut);font-size:13px}
+#chartBox{background:var(--card);border-radius:14px;padding:8px}
+.seg{display:flex;flex-wrap:wrap;gap:6px;margin:4px 0 10px}
+.seg button{min-height:36px;padding:0 12px;font-size:14px}
+svg circle{cursor:pointer}
+svg{display:block;width:100%;height:260px}
+svg text{fill:var(--mut);font:12px Barlow,sans-serif}
+.empty{color:var(--mut);padding:24px 8px;text-align:center}
+ul{list-style:none;margin:0;padding:0}
+li{display:flex;align-items:center;gap:10px;padding:10px 0;border-bottom:1px solid var(--line)}
+li .d{color:var(--mut);font-size:14px;width:6.5em;flex:none}
+li .w{font-weight:600;flex:1}
+li button{min-height:36px;min-width:44px;padding:0 10px;background:none;border-color:transparent;color:var(--mut)}
+.msg{min-height:1.5em;font-size:14px;color:var(--mut)}
+.pr{display:inline-block;background:var(--acc);color:var(--acc-ink);font-size:12px;font-weight:700;border-radius:8px;padding:0 6px;margin-left:6px;vertical-align:middle}
+.sets .pr{display:block;margin:2px auto 0;width:max-content;font-size:11px;padding:0 4px}
+#woTime{font-family:"Barlow Condensed",Barlow,sans-serif;font-size:22px;color:var(--mut);font-variant-numeric:tabular-nums}
+.addex{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px}
+.log li{display:block}
+.log>li{border:0}
+.log .ex{margin:2px 0;font-size:15px}
+.log .ex b{font-weight:600}
+dialog{border:0;border-radius:16px;background:var(--card);color:var(--ink);padding:20px;max-width:min(420px,90vw)}
+dialog::backdrop{background:#0008}
+.wo{padding:0;overflow:hidden}
+.wo>button{all:unset;box-sizing:border-box;display:grid;grid-template-columns:minmax(0,1fr) auto;gap:4px 10px;align-items:center;width:100%;padding:14px;cursor:pointer}
+.wo>button:focus-visible{outline:3px solid var(--acc);outline-offset:-3px;border-radius:14px}
+.wo>button p{grid-column:1;margin:0}
+.wo .chev{grid-row:1/3;grid-column:2;width:36px;height:36px;border-radius:50%;position:relative;background:var(--bg);transition:background-color .3s}
+.wo .chev::before,.wo .chev::after{content:"";position:absolute;left:10px;right:10px;top:17px;height:2.5px;border-radius:2px;background:var(--ink);transition:transform .3s}
+.wo .chev::after{transform:rotate(90deg)}
+.wo.open .chev{background:var(--acc)}
+.wo.open .chev::before,.wo.open .chev::after{background:var(--acc-ink);transform:rotate(180deg)}
+.fold{display:grid;grid-template-rows:0fr;transition:grid-template-rows .35s ease}
+.wo.open .fold{grid-template-rows:1fr}
+.fold>div{overflow:hidden;min-height:0;padding:0 14px}
+.wo.open .fold>div{padding-bottom:14px}
+.exb{border-top:1px solid var(--line);padding:10px 0}
+.exb h4{margin:0 0 6px;font-size:16px}
+.exb ol{margin:0;padding:0;list-style:none;display:grid;gap:4px}
+.exb li{display:grid;grid-template-columns:4.5em minmax(0,1fr);padding:0;border:0;font-size:15px}
+.exb li span:first-child{color:var(--mut)}
+.wo .fold .exb{opacity:0;transform:translateY(-6px);transition:opacity .3s,transform .3s}
+.wo.open .fold .exb{opacity:1;transform:none}
+.wo.open .fold .exb:nth-child(2){transition-delay:.05s}.wo.open .fold .exb:nth-child(3){transition-delay:.1s}.wo.open .fold .exb:nth-child(n+4){transition-delay:.15s}
+button{transition:transform .12s,background-color .2s,border-color .2s,color .2s}
+button:active{transform:scale(.96)}
+@keyframes rise{from{opacity:0;transform:translateY(10px)}}
+@keyframes pop{0%{transform:scale(.6)}60%{transform:scale(1.15)}100%{transform:scale(1)}}
+@keyframes line{from{stroke-dashoffset:1}to{stroke-dashoffset:0}}
+@keyframes fade{from{opacity:0}}
+section:not([hidden]){animation:rise .3s ease-out}
+.anim{animation:rise .35s ease-out backwards;animation-delay:calc(var(--i,0)*45ms)}
+.sets.just .ok,.sets.just input{animation:pop .35s ease-out}
+.pr{animation:pop .45s ease-out}
+#chart polyline{stroke-dasharray:1;animation:line .8s ease-out both}
+#chart circle,#chart text{animation:fade .5s ease-out .3s backwards}
+#msg:not(:empty){animation:rise .25s ease-out}
+@media(prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<main>
+<header><h1>GymTrack</h1><span><span id="sync">Cargando…</span></span></header>
+
+<form id="auth" hidden aria-label="Entrar">
+  <p>Entra con tu cuenta para ver tus datos en el móvil y en el ordenador.</p>
+  <div><label for="aEmail">Email</label><input id="aEmail" type="email" autocomplete="email" required></div>
+  <div><label for="aPass">Contraseña</label><input id="aPass" type="password" autocomplete="current-password" minlength="6" required></div>
+  <button class="pri" type="submit" id="aIn">Entrar</button>
+  <button type="submit" id="aNew">Crear cuenta</button>
+  <div class="msg" role="status" id="aMsg"></div>
+</form>
+
+<div id="app" hidden>
+<datalist id="exList"></datalist>
+<nav id="tabs">
+  <button type="button" data-v="routines" aria-pressed="true">Rutinas</button>
+  <button type="button" data-v="log" aria-pressed="false">Registro</button>
+  <button type="button" data-v="progress" aria-pressed="false">Progreso</button>
+  <button type="button" data-v="settings" aria-pressed="false">Config.</button>
+</nav>
+<div class="msg" role="status" id="msg"></div>
+
+<!-- Rutinas -->
+<section id="vRoutines">
+  <div class="bar"><h2 class="grow">Mis rutinas</h2><button class="pri" type="button" id="newR">+ Nueva rutina</button></div>
+  <div id="rList"></div>
+</section>
+
+<!-- Editar rutina -->
+<section id="vEdit" hidden>
+  <h2 id="edTitle">Nueva rutina</h2>
+  <div><label for="rName">Nombre de la rutina</label><input id="rName" maxlength="60" placeholder="p. ej. Pierna, Upper, Full body"></div>
+  <h3 style="margin:18px 0 8px">Ejercicios</h3>
+  <div id="edItems"></div>
+    <button type="button" id="edAdd">+ Añadir ejercicio</button>
+  <div class="bar">
+    <button class="pri" type="button" id="edSave">Guardar rutina</button>
+    <button type="button" id="edCancel">Cancelar</button>
+    <span class="grow"></span>
+    <button class="ghost" type="button" id="edDel">Borrar rutina</button>
+  </div>
+</section>
+
+<!-- Entreno -->
+<section id="vWorkout" hidden>
+  <div class="bar"><h2 class="grow" id="woTitle"></h2><span id="woTime" aria-label="Tiempo de entreno">0:00</span></div>
+  <p class="msg">Pon los kilos y las repeticiones y pulsa ✓ en cada serie. Se guarda al momento.</p>
+  <div id="woList"></div>
+  <form id="woAdd" class="card" aria-label="Añadir ejercicio al entreno">
+    <label for="woExName">Añadir ejercicio</label>
+    <div class="addex"><input id="woExName" list="exList" maxlength="60" placeholder="Nombre del ejercicio"><button type="submit">+ Añadir</button></div>
+  </form>
+  <button class="pri" type="button" id="woEnd" style="width:100%">Terminar entreno</button>
+</section>
+
+<!-- Registro -->
+<section id="vLog" hidden>
+  <h2>Registro de entrenos</h2>
+  <ul class="log" id="logList"></ul>
+</section>
+
+<!-- Progreso -->
+<section id="vProgress" hidden>
+  <div class="pick"><div><label for="exSel">Ejercicio</label><select id="exSel"></select></div><button class="ghost" type="button" id="exDel">Borrar ejercicio</button></div>
+  <div id="work">
+    <h2 id="exTitle"></h2>
+    <div class="stats" id="stats"></div>
+    <div class="seg" id="metric" role="toolbar" aria-label="Qué mostrar en la gráfica"></div>
+    <div id="chartBox"><svg id="chart" role="img"></svg><div class="msg" id="chartNote" style="padding:0 8px"></div></div>
+    <details style="margin-top:16px">
+      <summary>Apuntar una serie suelta</summary>
+      <form id="entry" style="margin-top:10px">
+        <div class="row">
+          <div><label for="fDate">Fecha</label><input id="fDate" type="date" required></div>
+          <div><label for="fW">Peso (kg)</label><input id="fW" type="number" inputmode="decimal" step="0.5" min="0" required></div>
+          <div><label for="fS">Series</label><input id="fS" type="number" inputmode="numeric" step="1" min="1" value="1" required></div>
+          <div><label for="fR">Repeticiones</label><input id="fR" type="number" inputmode="numeric" step="1" min="1" required></div>
+        </div>
+        <button class="pri" type="submit">Guardar</button>
+      </form>
+    </details>
+    <h2>Historial</h2>
+    <ul id="hist"></ul>
+  </div>
+  <p class="empty" id="noEx" hidden>Aún no hay ejercicios. Crea una rutina para empezar.</p>
+</section>
+
+<!-- Configuración -->
+<section id="vSettings" hidden>
+  <h2>Configuración</h2>
+  <div class="card">
+    <label for="langSel">Idioma</label>
+    <select id="langSel"><option value="es">Español</option><option value="en">English</option></select>
+  </div>
+  <div class="card">
+    <h3>Exportar a Excel</h3>
+    <p style="white-space:normal">Descarga todos tus datos en un archivo .xlsx con tres hojas: series, entrenos y rutinas.</p>
+    <button class="pri" type="button" id="xls">Descargar Excel</button>
+  </div>
+  <div class="card" id="acct" hidden>
+    <h3>Cuenta</h3>
+    <p id="acctEmail" style="white-space:normal"></p>
+    <button type="button" id="out">Cerrar sesión</button>
+  </div>
+</section>
+</div>
+<dialog id="dlg">
+  <h3 id="dlgText" style="margin-bottom:8px">¿Guardar los cambios en la rutina?</h3>
+  <p class="msg">Has cambiado los ejercicios o las series. Si dices que sí, la rutina queda como el entreno de hoy.</p>
+  <div class="bar"><button class="pri" type="button" id="dlgYes">Sí, guardar</button><button type="button" id="dlgNo">No</button><button class="ghost" type="button" id="dlgBack">Seguir entrenando</button></div>
+</dialog>
+</main>
+
+<script src="config.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.119.2/dist/umd/supabase.js"></script>
+<script>
+{
+const $ = id => document.getElementById(id);
+// Language: Spanish by default; English when chosen in settings (the page reloads to apply it).
+let lang = 'es'; try { lang = localStorage.getItem('gym.lang') || 'es'; } catch {}
+const EN = lang === 'en', LOC = EN ? 'en-GB' : 'es-ES';
+const tr = (es, en) => EN ? en : es;
+// Fixed text in the HTML, translated once at load.
+const HTML_EN = {
+  'Cargando…': 'Loading…', 'Entra con tu cuenta para ver tus datos en el móvil y en el ordenador.': 'Sign in to see your data on your phone and computer.',
+  'Contraseña': 'Password', 'Entrar': 'Sign in', 'Crear cuenta': 'Create account', 'Rutinas': 'Routines', 'Registro': 'Log', 'Progreso': 'Progress',
+  'Config.': 'Settings', 'Mis rutinas': 'My routines', '+ Nueva rutina': '+ New routine', 'Nueva rutina': 'New routine', 'Nombre de la rutina': 'Routine name',
+  'p. ej. Pierna, Upper, Full body': 'e.g. Legs, Upper, Full body', 'Ejercicios': 'Exercises', '+ Añadir ejercicio': '+ Add exercise', 'Guardar rutina': 'Save routine',
+  'Cancelar': 'Cancel', 'Borrar rutina': 'Delete routine', 'Tiempo de entreno': 'Workout time',
+  'Pon los kilos y las repeticiones y pulsa ✓ en cada serie. Se guarda al momento.': 'Enter kg and reps and tap ✓ on each set. It saves right away.',
+  'Añadir ejercicio al entreno': 'Add exercise to workout', 'Añadir ejercicio': 'Add exercise', 'Nombre del ejercicio': 'Exercise name', '+ Añadir': '+ Add',
+  'Terminar entreno': 'Finish workout', 'Registro de entrenos': 'Workout log', 'Ejercicio': 'Exercise', 'Borrar ejercicio': 'Delete exercise',
+  'Qué mostrar en la gráfica': 'What the chart shows', 'Apuntar una serie suelta': 'Log a single set', 'Fecha': 'Date', 'Peso (kg)': 'Weight (kg)', 'Series': 'Sets',
+  'Repeticiones': 'Reps', 'Guardar': 'Save', 'Historial': 'History', 'Aún no hay ejercicios. Crea una rutina para empezar.': 'No exercises yet. Create a routine to start.',
+  'Configuración': 'Settings', 'Idioma': 'Language', 'Exportar a Excel': 'Export to Excel',
+  'Descarga todos tus datos en un archivo .xlsx con tres hojas: series, entrenos y rutinas.': 'Download all your data as an .xlsx file with three sheets: sets, workouts and routines.',
+  'Descargar Excel': 'Download Excel', 'Cuenta': 'Account', 'Cerrar sesión': 'Sign out', '¿Guardar los cambios en la rutina?': 'Save the changes to the routine?',
+  'Has cambiado los ejercicios o las series. Si dices que sí, la rutina queda como el entreno de hoy.': 'You changed the exercises or sets. If you say yes, the routine will match today’s workout.',
+  'Sí, guardar': 'Yes, save', 'Seguir entrenando': 'Keep training', 'Ejercicios de la rutina': 'Routine exercises', 'Entrar': 'Sign in'
+};
+if (EN) {
+  document.documentElement.lang = 'en';
+  const w = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT);
+  for (let n; (n = w.nextNode());) { const k = n.nodeValue.trim(); if (HTML_EN[k]) n.nodeValue = n.nodeValue.replace(k, HTML_EN[k]); }
+  for (const el of document.querySelectorAll('[placeholder],[aria-label]'))
+    for (const a of ['placeholder', 'aria-label']) { const v = el.getAttribute(a); if (v && HTML_EN[v]) el.setAttribute(a, HTML_EN[v]); }
+}
+const esc = s => String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const today = () => { const d = new Date(); return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`; };
+const fmtDate = s => { const [y,m,d] = s.split('-'); return `${d}/${m}/${y.slice(2)}`; };
+const uid = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 8);
+const say = t => { $('msg').textContent = t; };
+// Two taps to delete: the first one asks, the second one (within 3 s) confirms.
+const twice = (b, ask = tr('¿Seguro?', 'Sure?')) => {
+  if (b.dataset.armed) return true;
+  const t = b.textContent; b.dataset.armed = 1; b.textContent = ask;
+  setTimeout(() => { b.textContent = t; delete b.dataset.armed; }, 3000);
+  return false;
+};
+
+let data = { exercises: [], routines: [], workouts: [], entries: [] };
+let view = 'routines', sel = null, draft = null, wo = null, store;
+const exName = id => data.exercises.find(e => e.id === id)?.name ?? '¿?';
+
+// Local store: used when config.js is empty (data stays in this browser).
+const local = {
+  name: tr('Solo en este dispositivo', 'Only on this device'),
+  load() { try { data = { ...data, ...JSON.parse(localStorage.getItem('gym.v1')) }; } catch {} render(); },
+  save() { try { localStorage.setItem('gym.v1', JSON.stringify(data)); } catch {} },
+  async put(kind, o) { data[kind] = data[kind].filter(x => x.id !== o.id).concat(o); this.save(); },
+  async del(kind, id) { data[kind] = data[kind].filter(x => x.id !== id); this.save(); }
+};
+
+// Synced store: Supabase, each row private to the signed-in user (RLS in setup.sql).
+const cfg = window.GYM_CONFIG || {};
+const sb = cfg.url && cfg.key && window.supabase ? supabase.createClient(cfg.url, cfg.key) : null;
+const toRow = (k, o) => k !== 'entries' ? o : { id: o.id, exercise_id: o.exerciseId, workout_id: o.workoutId ?? null, date: o.date, weight: o.weight, sets: o.sets, reps: o.reps, t: o.t };
+const fromRow = (k, r) => k === 'workouts' ? { ...r, started: +r.started, ended: +r.ended } : k !== 'entries' ? r : { id: r.id, exerciseId: r.exercise_id, workoutId: r.workout_id, date: r.date, weight: +r.weight, sets: r.sets, reps: r.reps, t: +r.t };
+const cloud = {
+  name: 'Sincronizado',
+  async load() {
+    const kinds = Object.keys(data);
+    const res = await Promise.all(kinds.map(k => sb.from(k).select('*')));
+    const bad = res.find(r => r.error);
+    if (bad) { $('sync').textContent = tr('Error al sincronizar', 'Sync error'); console.error(bad.error); return; }
+    kinds.forEach((k, i) => data[k] = res[i].data.map(r => fromRow(k, r)));
+    $('sync').textContent = 'Sincronizado'; render();
+  },
+  async put(kind, o) {
+    const { error } = await sb.from(kind).upsert(toRow(kind, o)); if (error) throw error;
+    data[kind] = data[kind].filter(x => x.id !== o.id).concat(o);
+  },
+  async del(kind, id) {
+    const { error } = await sb.from(kind).delete().eq('id', id); if (error) throw error;
+    data[kind] = data[kind].filter(x => x.id !== id);
+  }
+};
+async function safe(fn) {
+  try { await fn(); return true; } catch (err) { console.error(err); say(tr(`No se pudo guardar (${err?.message || err}). Revisa la conexión e inténtalo otra vez.`, `Couldn't save (${err?.message || err}). Check your connection and try again.`)); return false; }
+}
+
+function go(v) {
+  view = v;
+  for (const [k, id] of [['routines','vRoutines'],['edit','vEdit'],['workout','vWorkout'],['log','vLog'],['progress','vProgress'],['settings','vSettings']]) $(id).hidden = k !== v;
+  for (const b of $('tabs').children) b.setAttribute('aria-pressed', b.dataset.v === v || (['edit', 'workout'].includes(v) && b.dataset.v === 'routines'));
+  render();
+  if (v === 'progress') draw();
+}
+
+// The workout and editor views are drawn once when opened, so a background reload never wipes what's being typed.
+function render() {
+  if (view === 'routines') renderRoutines();
+  if (view === 'progress') renderProgress();
+  if (view === 'log') renderLog();
+}
+
+function renderRoutines() {
+  const rs = [...data.routines].sort((a, b) => a.name.localeCompare(b.name, 'es'));
+  $('rList').innerHTML = rs.length ? rs.map((r, i) => `<div class="card anim" style="--i:${i}">
+      <h3>${esc(r.name)}</h3>
+      <p>${esc(r.items.map(i => `${exName(i.exerciseId)} (${i.sets})`).join(', ') || tr('Sin ejercicios', 'No exercises'))}</p>
+      <div class="bar"><button class="pri" type="button" data-start="${esc(r.id)}">${tr('Empezar', 'Start')}</button><button type="button" data-edit="${esc(r.id)}">${tr('Editar', 'Edit')}</button><span class="grow"></span><button class="ghost" type="button" data-rdel="${esc(r.id)}">${tr('Borrar', 'Delete')}</button></div>
+    </div>`).join('')
+    : `<p class="empty">${tr('Aún no tienes rutinas. Crea una con sus ejercicios y series, y luego pulsa «Empezar» en el gym.', 'No routines yet. Create one with its exercises and sets, then tap «Start» at the gym.')}</p>`;
+}
+
+// ---------- Editor ----------
+function openEditor(r) {
+  draft = r ? { id: r.id, name: r.name, items: r.items.map(i => ({ name: exName(i.exerciseId), sets: i.sets })) }
+            : { id: uid(), name: '', items: [{ name: '', sets: 3 }] };
+  $('edTitle').textContent = r ? tr('Editar rutina', 'Edit routine') : tr('Nueva rutina', 'New routine');
+  $('rName').value = draft.name;
+  $('edDel').hidden = !r;
+  fillExList();
+  drawItems(); go('edit');
+}
+function drawItems() {
+  $('edItems').innerHTML = draft.items.map((it, i) => `<div class="ed" data-i="${i}">
+      <div><label for="it${i}">${tr('Ejercicio', 'Exercise')} ${i + 1}</label><input id="it${i}" data-f="name" list="exList" maxlength="60" value="${esc(it.name)}" placeholder="${tr('p. ej. Press banca', 'e.g. Bench press')}"></div>
+      <div><label for="is${i}">${tr('Series', 'Sets')}</label><input id="is${i}" data-f="sets" type="number" inputmode="numeric" min="1" max="20" value="${esc(it.sets)}"></div>
+      <button class="ghost" type="button" data-rm="${i}" aria-label="${tr('Quitar ejercicio', 'Remove exercise')} ${i + 1}">✕</button>
+    </div>`).join('');
+}
+$('edItems').addEventListener('input', e => {
+  const i = +e.target.closest('[data-i]').dataset.i, f = e.target.dataset.f;
+  draft.items[i][f] = f === 'sets' ? +e.target.value : e.target.value;
+});
+$('edItems').addEventListener('click', e => {
+  const b = e.target.closest('[data-rm]'); if (!b) return;
+  draft.items.splice(+b.dataset.rm, 1); drawItems();
+});
+$('rName').addEventListener('input', e => { draft.name = e.target.value; });
+$('edAdd').onclick = () => { draft.items.push({ name: '', sets: 3 }); drawItems(); $(`it${draft.items.length - 1}`).focus(); };
+$('edCancel').onclick = () => go('routines');
+$('edSave').onclick = async () => {
+  const name = draft.name.trim();
+  const items = draft.items.map(i => ({ name: i.name.trim(), sets: Math.max(1, Math.round(i.sets) || 1) })).filter(i => i.name);
+  if (!name) return say(tr('Ponle un nombre a la rutina.', 'Give the routine a name.'));
+  if (!items.length) return say(tr('Añade al menos un ejercicio.', 'Add at least one exercise.'));
+  const ok = await safe(async () => {
+    const out = [];
+    for (const it of items) {
+      let ex = data.exercises.find(e => e.name.toLowerCase() === it.name.toLowerCase());
+      if (!ex) { ex = { id: uid(), name: it.name }; await store.put('exercises', ex); }
+      out.push({ exerciseId: ex.id, sets: it.sets });
+    }
+    await store.put('routines', { id: draft.id, name, items: out });
+  });
+  if (ok) { say(tr(`Rutina «${name}» guardada.`, `Routine «${name}» saved.`)); go('routines'); }
+};
+$('edDel').onclick = async e => {
+  const b = e.currentTarget;
+  if (!twice(b, tr('¿Seguro? Pulsa otra vez', 'Sure? Tap again'))) return;
+  if (await safe(() => store.del('routines', draft.id))) { say(tr('Rutina borrada. Tus registros se conservan.', 'Routine deleted. Your logs are kept.')); go('routines'); }
+};
+
+// ---------- Entreno ----------
+let justId = null; // the set ticked last, so only it animates
+const blankSet = () => ({ kg: '', reps: '', entryId: null });
+function startWorkout(r, saved) {
+  wo = saved || { id: uid(), routineId: r.id, name: r.name, date: today(), started: Date.now(),
+    ex: r.items.map(i => ({ exerciseId: i.exerciseId, sets: Array.from({ length: i.sets }, blankSet) })) };
+  $('woTitle').textContent = wo.name;
+  fillExList(); drawWorkout(); go('workout'); keepWo(); tick();
+}
+const keepWo = () => { try { wo ? localStorage.setItem('gym.wo', JSON.stringify(wo)) : localStorage.removeItem('gym.wo'); } catch {} };
+const fillExList = () => { $('exList').innerHTML = data.exercises.map(e => `<option value="${esc(e.name)}">`).join(''); };
+const hm = t => new Date(t).toLocaleTimeString(LOC, { hour: '2-digit', minute: '2-digit' });
+const dur = ms => { const m = Math.floor(ms / 60000); return m < 60 ? `${m} min` : `${Math.floor(m / 60)} h ${m % 60} min`; };
+function tick() {
+  if (!wo) return;
+  const s = Math.floor((Date.now() - wo.started) / 1000), h = Math.floor(s / 3600), m = Math.floor(s / 60) % 60;
+  $('woTime').textContent = (h ? `${h}:${String(m).padStart(2, '0')}` : m) + ':' + String(s % 60).padStart(2, '0');
+}
+const woTimer = setInterval(tick, 1000);
+// A set is a record if nothing before it had as much weight with as many reps (e.g. 90×3 → 90×4), and there was something before.
+function isRecord(e, all) {
+  const prev = all.filter(p => p.exerciseId === e.exerciseId && p.t < e.t);
+  return prev.length > 0 && !prev.some(p => p.weight >= e.weight && p.reps >= e.reps);
+}
+// Last time's sets for this exercise, shown as placeholders.
+function lastSets(exId) {
+  const rows = data.entries.filter(e => e.exerciseId === exId && e.workoutId !== wo.id);
+  const d = rows.reduce((m, e) => e.date > m ? e.date : m, '');
+  return rows.filter(e => e.date === d).sort((a, b) => a.t - b.t);
+}
+function drawWorkout() {
+  $('woList').innerHTML = wo.ex.map((x, xi) => {
+    const prev = lastSets(x.exerciseId);
+    return `<div class="card"><h3 style="margin-bottom:10px">${esc(exName(x.exerciseId))}</h3>
+      <div class="sets"><span class="h">${tr('Serie', 'Set')}</span><span class="h">Kg</span><span class="h">Reps</span><span></span></div>
+      ${x.sets.map((s, si) => setRow(xi, si, s, prev[si] || prev.at(-1))).join('')}
+      <div class="bar"><button type="button" class="ghost" data-add="${xi}">${tr('+ Añadir serie', '+ Add set')}</button><button type="button" class="ghost" data-rmset="${xi}">${tr('− Quitar serie', '− Remove set')}</button></div></div>`;
+  }).join('');
+}
+function setRow(xi, si, s, p) {
+  const e = s.entryId && data.entries.find(x => x.id === s.entryId);
+  return `<div class="sets${s.entryId ? ' done' : ''}${s.entryId && s.entryId === justId ? ' just' : ''}" data-x="${xi}" data-s="${si}">
+    <span class="n">${si + 1}${e && isRecord(e, data.entries) ? '<span class="pr">PR</span>' : ''}</span>
+    <input type="number" inputmode="decimal" step="0.5" min="0" data-f="kg" aria-label="Kg ${tr('serie', 'set')} ${si + 1}" value="${esc(s.kg)}" placeholder="${p ? esc(p.weight) : 'kg'}">
+    <input type="number" inputmode="numeric" step="1" min="1" data-f="reps" aria-label="Reps ${tr('serie', 'set')} ${si + 1}" value="${esc(s.reps)}" placeholder="${p ? esc(p.reps) : 'reps'}">
+    <button type="button" class="ok" aria-label="${tr('Serie', 'Set')} ${si + 1} ${tr('hecha', 'done')}" aria-pressed="${!!s.entryId}">✓</button></div>`;
+}
+$('woList').addEventListener('input', e => {
+  const r = e.target.closest('[data-x]'); if (!r) return;
+  wo.ex[r.dataset.x].sets[r.dataset.s][e.target.dataset.f] = e.target.value; keepWo();
+});
+$('woList').addEventListener('click', async e => {
+  const add = e.target.closest('[data-add]');
+  if (add) { wo.ex[add.dataset.add].sets.push(blankSet()); keepWo(); drawWorkout(); return; }
+  const rm = e.target.closest('[data-rmset]');
+  if (rm) { // removes the last set; with none left, the exercise leaves the workout
+    const x = wo.ex[rm.dataset.rmset], s = x.sets.at(-1);
+    if (s.entryId && !(await safe(() => store.del('entries', s.entryId)))) return;
+    x.sets.pop(); if (!x.sets.length) wo.ex.splice(rm.dataset.rmset, 1);
+    keepWo(); drawWorkout(); return;
+  }
+  const b = e.target.closest('.ok'); if (!b) return;
+  const r = b.closest('[data-x]'), x = wo.ex[r.dataset.x], s = x.sets[r.dataset.s];
+  if (s.entryId) { // untick: remove the saved set
+    if (await safe(() => store.del('entries', s.entryId))) { s.entryId = null; keepWo(); drawWorkout(); }
+    return;
+  }
+  // Empty field = same as last time (the placeholder).
+  const [ki, ri] = r.querySelectorAll('input');
+  const kg = s.kg !== '' ? +s.kg : +ki.placeholder, reps = s.reps !== '' ? +s.reps : +ri.placeholder;
+  if (!(kg >= 0) || !(reps >= 1)) { say(tr('Pon los kilos y las repeticiones de esta serie.', 'Enter the kg and reps for this set.')); return; }
+  s.kg = kg; s.reps = reps;
+  const o = { id: uid(), exerciseId: x.exerciseId, workoutId: wo.id, date: wo.date, weight: kg, sets: 1, reps, t: Date.now() };
+  if (await safe(() => store.put('entries', o))) {
+    s.entryId = o.id; justId = o.id; keepWo(); drawWorkout();
+    say(isRecord(o, data.entries) ? tr(`¡Récord en ${exName(x.exerciseId)}! ${kg} kg × ${reps}`, `New record in ${exName(x.exerciseId)}! ${kg} kg × ${reps}`) : '');
+  }
+});
+$('woAdd').addEventListener('submit', async e => {
+  e.preventDefault();
+  const name = $('woExName').value.trim(); if (!name) return;
+  let ex = data.exercises.find(x => x.name.toLowerCase() === name.toLowerCase());
+  if (!ex) { ex = { id: uid(), name }; if (!await safe(() => store.put('exercises', ex))) return; fillExList(); }
+  wo.ex.push({ exerciseId: ex.id, sets: [blankSet(), blankSet(), blankSet()] });
+  $('woExName').value = ''; keepWo(); drawWorkout();
+});
+const shape = items => JSON.stringify(items.map(i => [i.exerciseId, i.sets]));
+$('woEnd').onclick = () => {
+  const r = data.routines.find(x => x.id === wo.routineId);
+  const now = wo.ex.map(x => ({ exerciseId: x.exerciseId, sets: x.sets.length }));
+  if (r && shape(r.items) !== shape(now)) { $('dlgText').textContent = tr(`¿Guardar los cambios en la rutina «${r.name}»?`, `Save the changes to routine «${r.name}»?`); $('dlg').showModal(); }
+  else finish(false);
+};
+$('dlgYes').onclick = () => { $('dlg').close(); finish(true); };
+$('dlgNo').onclick = () => { $('dlg').close(); finish(false); };
+$('dlgBack').onclick = () => $('dlg').close();
+async function finish(saveRoutine) {
+  const n = wo.ex.reduce((a, x) => a + x.sets.filter(s => s.entryId).length, 0);
+  const ok = await safe(async () => {
+    if (saveRoutine) {
+      const r = data.routines.find(x => x.id === wo.routineId);
+      await store.put('routines', { ...r, items: wo.ex.map(x => ({ exerciseId: x.exerciseId, sets: x.sets.length })) });
+    }
+    if (n) await store.put('workouts', { id: wo.id, routine: wo.routineId, name: wo.name, date: wo.date, started: wo.started, ended: Date.now() });
+  });
+  if (!ok) return;
+  const upd = saveRoutine ? tr(' Rutina actualizada.', ' Routine updated.') : '';
+  say(n ? tr(`Entreno guardado: ${n} ${n === 1 ? 'serie' : 'series'} en ${dur(Date.now() - wo.started)}.`, `Workout saved: ${n} ${n === 1 ? 'set' : 'sets'} in ${dur(Date.now() - wo.started)}.`) + upd : tr('Entreno sin series, no se guarda en el registro.', 'Workout had no sets, not logged.') + upd);
+  wo = null; keepWo(); go(n ? 'log' : 'routines');
+}
+
+// ---------- Registro ----------
+const longDate = s => { const [y, m, d] = s.split('-'); const t = new Date(y, m - 1, d).toLocaleDateString(LOC, { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' }); return t[0].toUpperCase() + t.slice(1); };
+const openLogs = new Set();
+function renderLog() {
+  const ws = [...data.workouts].sort((a, b) => b.started - a.started);
+  $('logList').innerHTML = ws.length ? ws.map((w, n) => {
+    const es = data.entries.filter(e => e.workoutId === w.id).sort((a, b) => a.t - b.t);
+    const byEx = [...new Set(es.map(e => e.exerciseId))];
+    const prs = es.filter(e => isRecord(e, data.entries)).length;
+    const open = openLogs.has(w.id);
+    return `<li class="card wo anim${open ? ' open' : ''}" style="--i:${n}">
+      <button type="button" data-open="${esc(w.id)}" aria-expanded="${open}">
+        <h3>${esc(w.name)}</h3>
+        <span class="chev" aria-hidden="true"></span>
+        <p style="white-space:normal">${esc(longDate(w.date))} · ${hm(w.started)}–${hm(w.ended)} (${esc(dur(w.ended - w.started))}) · ${byEx.length} ${byEx.length === 1 ? tr('ejercicio', 'exercise') : tr('ejercicios', 'exercises')} · ${es.length} ${es.length === 1 ? tr('serie', 'set') : tr('series', 'sets')}${prs ? `<span class="pr">${prs} PR</span>` : ''}</p>
+      </button>
+      <div class="fold"><div>
+        ${byEx.map(id => `<div class="exb"><h4>${esc(exName(id))}</h4><ol>${es.filter(e => e.exerciseId === id).map((e, k) =>
+          `<li><span>${tr('Serie', 'Set')} ${k + 1}</span><span><b>${esc(e.weight)} kg</b> × ${esc(e.reps)}${isRecord(e, data.entries) ? '<span class="pr">PR</span>' : ''}</span></li>`).join('')}</ol></div>`).join('')}
+        <div class="bar"><span class="grow"></span><button class="ghost" type="button" data-wdel="${esc(w.id)}">${tr('Borrar entreno', 'Delete workout')}</button></div>
+      </div></div>
+    </li>`;
+  }).join('') : `<li class="empty">${tr('Aún no hay entrenos. Empieza una rutina y al terminar aparecerá aquí.', 'No workouts yet. Start a routine and it will show up here when you finish.')}</li>`;
+}
+
+$('logList').addEventListener('click', async e => {
+  const o = e.target.closest('[data-open]');
+  if (o) { // toggle in place so the CSS transition plays
+    const li = o.parentElement, open = li.classList.toggle('open');
+    o.setAttribute('aria-expanded', open); open ? openLogs.add(o.dataset.open) : openLogs.delete(o.dataset.open);
+    return;
+  }
+  const b = e.target.closest('[data-wdel]'); if (!b || !twice(b, tr('¿Seguro? Pulsa otra vez', 'Sure? Tap again'))) return;
+  const id = b.dataset.wdel;
+  const ok = await safe(async () => {
+    for (const en of data.entries.filter(en => en.workoutId === id)) await store.del('entries', en.id);
+    await store.del('workouts', id);
+  });
+  if (ok) { say(tr('Entreno borrado.', 'Workout deleted.')); render(); }
+});
+
+// ---------- Progreso ----------
+function renderProgress() {
+  const ex = [...data.exercises].sort((a, b) => a.name.localeCompare(b.name, 'es'));
+  if (!ex.find(e => e.id === sel)) sel = ex[0]?.id ?? null;
+  $('exSel').innerHTML = ex.map(e => `<option value="${esc(e.id)}"${e.id === sel ? ' selected' : ''}>${esc(e.name)}</option>`).join('');
+  $('exDel').hidden = !sel;
+  $('work').hidden = !sel; $('noEx').hidden = !!sel;
+  if (!sel) return;
+  $('exTitle').textContent = exName(sel);
+
+  const rows = data.entries.filter(e => e.exerciseId === sel).sort((a, b) => b.date.localeCompare(a.date) || b.t - a.t);
+  $('hist').innerHTML = rows.length ? rows.map(r => `<li><span class="d">${esc(fmtDate(r.date))}</span><span class="w">${esc(r.weight)} kg · ${r.sets > 1 ? esc(r.sets) + '×' : ''}${esc(r.reps)} reps</span><button type="button" data-del="${esc(r.id)}" aria-label="${tr('Borrar registro', 'Delete entry')}">✕</button></li>`).join('')
+    : `<li class="empty">${tr('Aún no hay registros de este ejercicio.', 'No entries for this exercise yet.')}</li>`;
+
+  const pts = byWorkout(rows);
+  const best = Math.max(0, ...rows.map(r => +r.weight));
+  const last = pts.at(-1), prev = pts.at(-2);
+  const diff = last && prev ? +(last.w - prev.w).toFixed(1) : null;
+  $('stats').innerHTML = `
+    <div><b class="big">${best ? esc(best) : '–'}</b><small>${tr('Máximo (kg)', 'Max (kg)')}</small></div>
+    <div><b class="big">${last ? esc(last.w) : '–'}</b><small>${tr('Último entreno', 'Last workout')}${diff !== null ? ` (${diff >= 0 ? '+' : ''}${esc(diff)})` : ''}</small></div>
+    <div><b class="big">${pts.length}</b><small>${tr('Entrenos', 'Workouts')}</small></div>`;
+  draw();
+}
+
+// What the chart can show: each turns one day's sets into one number.
+const sum = a => a.reduce((x, y) => x + y, 0);
+const METRICS = {
+  max: { label: tr('Peso máximo', 'Max weight'), unit: 'kg', day: rs => Math.max(...rs.map(r => r.weight)) },
+  rm: { label: tr('1RM estimado', 'Estimated 1RM'), unit: 'kg', day: rs => Math.max(...rs.map(r => r.reps === 1 ? r.weight : r.weight * (1 + r.reps / 30))) }, // Epley
+  vol: { label: tr('Volumen', 'Volume'), unit: 'kg', day: rs => sum(rs.map(r => r.weight * r.reps * r.sets)) },
+  reps: { label: tr('Repeticiones', 'Reps'), unit: 'reps', day: rs => sum(rs.map(r => r.reps * r.sets)) }
+};
+let metric = 'max';
+// One point per workout (never merged), oldest first. Loose sets from the form group by day.
+function byWorkout(rows, fn = METRICS.max.day) {
+  const m = {};
+  for (const r of rows) (m[r.workoutId || 's:' + r.date] ??= []).push(r);
+  return Object.entries(m).map(([k, rs]) => ({
+    d: rs[0].date, t: Math.min(...rs.map(r => r.t)),
+    name: data.workouts.find(w => w.id === k)?.name || tr('Serie suelta', 'Single set'),
+    w: Math.round(fn(rs) * 10) / 10
+  })).sort((a, b) => a.t - b.t);
+}
+
+function draw() {
+  const svg = $('chart');
+  if (view !== 'progress' || !sel) return;
+  const M = METRICS[metric];
+  $('metric').innerHTML = Object.entries(METRICS).map(([k, m]) => `<button type="button" data-m="${k}" aria-pressed="${k === metric}">${m.label}</button>`).join('');
+  svg.setAttribute('aria-label', `${M.label} ${tr('por entreno', 'per workout')}`);
+  const pts = byWorkout(data.entries.filter(e => e.exerciseId === sel), M.day);
+  const note = p => `${p.name} · ${fmtDate(p.d)}: ${p.w.toLocaleString(LOC)} ${M.unit}`;
+  $('chartNote').textContent = pts.length ? `${tr('Último', 'Last')}: ${note(pts.at(-1))}. ${pts.length < 2 ? tr('Cuando hagas otro entreno verás la línea de progreso.', 'Do another workout to see the progress line.') : tr('Toca un punto para ver su valor.', 'Tap a point to see its value.')}` : '';
+  const W = svg.clientWidth || 300, H = 260, L = 48, R = 24, T = 28, B = 48;
+  if (!pts.length) { svg.innerHTML = `<text x="${W/2}" y="${H/2}" text-anchor="middle">${tr('Sin datos todavía', 'No data yet')}</text>`; return; }
+  const ws = pts.map(p => p.w), lo = Math.min(...ws), hi = Math.max(...ws), pad = (hi - lo) * 0.1 || 5;
+  const y0 = Math.max(0, lo - pad), y1 = hi + pad;
+  const x = i => pts.length < 2 ? (L + W - R) / 2 : L + i * (W - L - R) / (pts.length - 1), y = w => T + (y1 - w) * (H - T - B) / (y1 - y0);
+  const ticks = [Math.ceil(y0), Math.round((y0 + y1) / 2), Math.floor(y1)];
+  svg.innerHTML =
+    ticks.map(v => `<line x1="${L}" x2="${W-R}" y1="${y(v)}" y2="${y(v)}" stroke="var(--line)"/><text x="${L-6}" y="${y(v)+4}" text-anchor="end">${v.toLocaleString(LOC)}</text>`).join('') +
+    `<polyline fill="none" stroke="var(--acc)" stroke-width="3" stroke-linejoin="round" pathLength="1" points="${pts.map((p, i) => `${x(i)},${y(p.w)}`).join(' ')}"/>` +
+    pts.map((p, i) => `<circle data-i="${i}" cx="${x(i)}" cy="${y(p.w)}" r="${pts.length > 40 ? 3 : 5}" fill="var(--acc)"><title>${esc(note(p))}</title></circle>`).join('') +
+    (pts.length <= 8 ? pts.map((p, i) => `<text x="${x(i)}" y="${y(p.w) - 10}" text-anchor="middle" style="fill:var(--ink);font-weight:600">${p.w.toLocaleString(LOC)}</text>`).join('') : '') +
+    // Routine name over the date under each point; with many points, only as many as fit.
+    pts.map((p, i) => {
+      const step = Math.ceil(80 / ((W - L - R) / Math.max(1, pts.length - 1)));
+      if (pts.length > 1 && i !== pts.length - 1 && (i % step || pts.length - 1 - i < step)) return '';
+      const a = pts.length < 2 ? 'middle' : i === 0 ? 'start' : i === pts.length - 1 ? 'end' : 'middle';
+      return `<text x="${x(i)}" y="${H-24}" text-anchor="${a}" style="fill:var(--ink);font-weight:600">${esc(p.name)}</text><text x="${x(i)}" y="${H-8}" text-anchor="${a}">${esc(fmtDate(p.d))}</text>`;
+    }).join('');
+  svg.onclick = e => { const c = e.target.closest('circle'); if (c) $('chartNote').textContent = note(pts[c.dataset.i]); };
+}
+$('metric').addEventListener('click', e => { const b = e.target.closest('[data-m]'); if (b) { metric = b.dataset.m; draw(); } });
+const chartRO = new ResizeObserver(draw); chartRO.observe($('chart'));
+
+$('tabs').addEventListener('click', e => {
+  const b = e.target.closest('button'); if (!b) return;
+  say(''); go(b.dataset.v === 'routines' && wo ? 'workout' : b.dataset.v);
+});
+$('newR').onclick = () => { say(''); openEditor(null); };
+$('rList').addEventListener('click', async e => {
+  const d = e.target.closest('[data-rdel]');
+  if (d) { if (twice(d) && await safe(() => store.del('routines', d.dataset.rdel))) { say(tr('Rutina borrada. Tus registros se conservan.', 'Routine deleted. Your logs are kept.')); render(); } return; }
+  const s = e.target.closest('[data-start]'), ed = e.target.closest('[data-edit]');
+  const r = data.routines.find(x => x.id === (s || ed)?.dataset[s ? 'start' : 'edit']); if (!r) return;
+  say(''); s ? startWorkout(r) : openEditor(r);
+});
+$('exSel').onchange = e => { sel = e.target.value; render(); };
+// Deleting an exercise also deletes its sets and takes it out of routines.
+$('exDel').onclick = async e => {
+  if (!twice(e.currentTarget, tr('¿Seguro? Se borran también sus registros', 'Sure? Its logs are deleted too'))) return;
+  const id = sel, name = exName(id);
+  const ok = await safe(async () => {
+    for (const r of data.routines.filter(r => r.items.some(i => i.exerciseId === id)))
+      await store.put('routines', { ...r, items: r.items.filter(i => i.exerciseId !== id) });
+    for (const en of data.entries.filter(en => en.exerciseId === id)) await store.del('entries', en.id);
+    await store.del('exercises', id);
+  });
+  if (ok) { say(tr(`Ejercicio «${name}» borrado.`, `Exercise «${name}» deleted.`)); render(); }
+};
+$('entry').addEventListener('submit', async e => {
+  e.preventDefault();
+  const o = { id: uid(), exerciseId: sel, date: $('fDate').value, weight: +$('fW').value, sets: +$('fS').value, reps: +$('fR').value, t: Date.now() };
+  if (await safe(() => store.put('entries', o))) { say(`${tr('Guardado', 'Saved')}: ${o.weight} kg · ${o.sets}×${o.reps}`); render(); }
+});
+$('hist').addEventListener('click', async e => {
+  const b = e.target.closest('[data-del]'); if (!b) return;
+  if (twice(b, tr('¿Borrar?', 'Delete?')) && await safe(() => store.del('entries', b.dataset.del))) render();
+});
+
+$('fDate').value = today();
+
+$('langSel').value = lang;
+$('langSel').onchange = e => { try { localStorage.setItem('gym.lang', e.target.value); } catch {} location.reload(); };
+
+// ---------- Exportar ----------
+$('xls').onclick = async () => {
+  if (!window.XLSX) { // loaded only when needed
+    say(tr('Preparando el archivo…', 'Preparing the file…'));
+    try { await new Promise((ok, ko) => { const sc = document.createElement('script'); sc.src = 'https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js'; sc.onload = ok; sc.onerror = ko; document.head.append(sc); }); }
+    catch { say(tr('No se pudo preparar el Excel. Revisa la conexión a internet.', 'Could not create the Excel file. Check your internet connection.')); return; }
+  }
+  const wk = id => data.workouts.find(w => w.id === id);
+  const H = EN ? { Fecha: 'Date', Hora: 'Time', Rutina: 'Routine', Ejercicio: 'Exercise', Repeticiones: 'Reps', Series: 'Sets', Récord: 'Record', Inicio: 'Start', Fin: 'End', 'Duración (min)': 'Duration (min)', Entrenos: 'Workouts', Rutinas: 'Routines', 'Sí': 'Yes' } : {};
+  const h = rows => rows.map(o => Object.fromEntries(Object.entries(o).map(([k, v]) => [H[k] || k, H[v] || v])));
+  const series = [...data.entries].sort((a, b) => a.t - b.t).map(e => ({
+    Fecha: e.date.split('-').reverse().join('/'), Hora: hm(e.t), Rutina: wk(e.workoutId)?.name || tr('Serie suelta', 'Single set'), Ejercicio: exName(e.exerciseId),
+    Kg: e.weight, Repeticiones: e.reps, Series: e.sets, Récord: isRecord(e, data.entries) ? 'Sí' : ''
+  }));
+  const entrenos = [...data.workouts].sort((a, b) => a.started - b.started).map(w => ({
+    Rutina: w.name, Fecha: w.date.split('-').reverse().join('/'), Inicio: hm(w.started), Fin: hm(w.ended), 'Duración (min)': Math.round((w.ended - w.started) / 60000),
+    Series: data.entries.filter(e => e.workoutId === w.id).length
+  }));
+  const rutinas = data.routines.flatMap(r => r.items.map(i => ({ Rutina: r.name, Ejercicio: exName(i.exerciseId), Series: i.sets })));
+  const book = XLSX.utils.book_new();
+  for (const [name, rows] of [['Series', series], ['Entrenos', entrenos], ['Rutinas', rutinas]])
+    XLSX.utils.book_append_sheet(book, XLSX.utils.json_to_sheet(rows.length ? h(rows) : [{ '': tr('Sin datos', 'No data') }]), H[name] || name);
+  XLSX.writeFile(book, `GymTrack ${today()}.xlsx`);
+  say(tr('Excel descargado.', 'Excel downloaded.'));
+};
+
+function show(signedIn) { $('auth').hidden = signedIn; $('app').hidden = !signedIn; $('acct').hidden = !sb || !signedIn; }
+function resume() { // reopen a workout left open today (e.g. after closing the app)
+  let s = null; try { s = JSON.parse(localStorage.getItem('gym.wo')); } catch {}
+  if (s?.started && !wo) startWorkout(null, s);
+}
+if (!sb) { store = local; local.load(); $('sync').textContent = local.name; show(true); resume(); }
+else {
+  store = cloud;
+  sb.auth.onAuthStateChange((ev, session) => {
+    show(!!session);
+    $('acctEmail').textContent = session ? tr(`Has entrado como ${session.user?.email || ''}`, `Signed in as ${session.user?.email || ''}`) : '';
+    if (!session) { data = { exercises: [], routines: [], workouts: [], entries: [] }; render(); }
+    if (session && (ev === 'INITIAL_SESSION' || ev === 'SIGNED_IN')) { $('sync').textContent = 'Cargando…'; cloud.load().then(resume); }
+  });
+  // Pick up changes made on the other device when coming back to the app.
+  addEventListener('visibilitychange', () => document.visibilityState === 'visible' && !$('app').hidden && cloud.load());
+  $('auth').addEventListener('submit', async e => {
+    e.preventDefault();
+    const creds = { email: $('aEmail').value.trim(), password: $('aPass').value };
+    const signup = e.submitter?.id === 'aNew';
+    $('aMsg').textContent = signup ? tr('Creando cuenta…', 'Creating account…') : tr('Entrando…', 'Signing in…');
+    const { data: d, error } = signup ? await sb.auth.signUp(creds) : await sb.auth.signInWithPassword(creds);
+    $('aMsg').textContent = error ? (error.message.includes('Invalid login') ? tr('Email o contraseña incorrectos.', 'Wrong email or password.') : error.message)
+      : (signup && !d.session ? tr('Revisa tu email para confirmar la cuenta y luego entra.', 'Check your email to confirm the account, then sign in.') : '');
+  });
+  $('out').onclick = () => { go('routines'); sb.auth.signOut(); };
+}
+}
+</script>
+</body>
+</html>
