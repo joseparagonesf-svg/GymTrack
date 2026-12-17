@@ -12,7 +12,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700&family=Barlow:wght@400;500;600&display=swap">
 <style>
-:root{color-scheme:light dark;--bg:light-dark(#f2f0eb,#14161a);--card:light-dark(#fff,#1f2227);--ink:light-dark(#16181c,#f2f0eb);--mut:light-dark(#5d6068,#a3a7af);--line:light-dark(#d9d6cf,#33373e);--acc:#ff5a1f;--acc-ink:#fff;--done:color-mix(in srgb,var(--acc) 22%,var(--card))}
+:root{color-scheme:light dark;--bg:light-dark(#f2f0eb,#14161a);--card:light-dark(#fff,#1f2227);--ink:light-dark(#16181c,#f2f0eb);--mut:light-dark(#5d6068,#a3a7af);--line:light-dark(#d9d6cf,#33373e);--acc:#ff5a1f;--acc2:light-dark(#2563eb,#60a5fa);--acc-ink:#fff;--done:color-mix(in srgb,var(--acc) 22%,var(--card))}
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
 *{box-sizing:border-box;min-width:0}
 [hidden]{display:none!important}
@@ -24,8 +24,13 @@ h2{font-size:28px;margin:20px 0 12px}
 h3{font-size:22px}
 header{display:flex;flex-wrap:wrap;align-items:baseline;justify-content:space-between;gap:8px}
 #sync{font-size:13px;color:var(--mut)}
-nav{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px;margin:14px 0 4px}
-nav button{padding:0 4px;font-size:15px}
+nav{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:5px;margin:14px 0 4px}
+@media(max-width:560px){#tabs{grid-template-columns:repeat(3,minmax(0,1fr))}}
+nav button{padding:0 2px;font-size:14px}
+#fTabs{grid-template-columns:repeat(2,minmax(0,1fr));margin:0 0 12px}
+.legend{display:flex;gap:16px;font-size:14px;font-weight:600;margin:0 0 6px 8px}
+.legend span::before{content:'';display:inline-block;width:12px;height:12px;border-radius:50%;background:var(--c);margin-right:6px;vertical-align:-1px}
+#fVTabs li .w{flex:1}
 select{font:inherit;font-size:16px;min-height:44px;width:100%;padding:8px 12px;border-radius:10px;border:1px solid var(--line);background:var(--card);color:var(--ink)}
 .pick{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px;align-items:end;margin-top:14px}
 button,input{font:inherit;font-size:16px}
@@ -133,9 +138,11 @@ section:not([hidden]){animation:rise .3s ease-out}
 <datalist id="exList"></datalist>
 <nav id="tabs">
   <button type="button" data-v="routines" aria-pressed="true">Rutinas</button>
-  <button type="button" data-v="log" aria-pressed="false">Registro</button>
+  <button type="button" data-v="feed" aria-pressed="false">Registro</button>
   <button type="button" data-v="progress" aria-pressed="false">Progreso</button>
-  <button type="button" data-v="settings" aria-pressed="false">Config.</button>
+  <button type="button" data-v="friends" aria-pressed="false">Amigos</button>
+  <button type="button" data-v="settings" aria-pressed="false">Perfil</button>
+  <button type="button" data-v="config" aria-pressed="false">Config.</button>
 </nav>
 <div class="msg" role="status" id="msg"></div>
 
@@ -172,10 +179,10 @@ section:not([hidden]){animation:rise .3s ease-out}
   <button class="pri" type="button" id="woEnd" style="width:100%">Terminar entreno</button>
 </section>
 
-<!-- Registro -->
-<section id="vLog" hidden>
-  <h2>Registro de entrenos</h2>
-  <ul class="log" id="logList"></ul>
+<!-- Registro: entrenos de mis amigos -->
+<section id="vFeed" hidden>
+  <h2>Entrenos de tus amigos</h2>
+  <ul class="log" id="feedList"></ul>
 </section>
 
 <!-- Progreso -->
@@ -204,8 +211,37 @@ section:not([hidden]){animation:rise .3s ease-out}
   <p class="empty" id="noEx" hidden>Aún no hay ejercicios. Crea una rutina para empezar.</p>
 </section>
 
+<!-- Amigos -->
+<section id="vFriends" hidden>
+  <h2>Amigos</h2>
+  <p class="msg" id="myUser" style="white-space:normal"></p>
+  <form id="fAdd" class="card" aria-label="Añadir amigo">
+    <label for="fName">Añadir amigo por su usuario</label>
+    <div class="addex"><input id="fName" autocapitalize="none" spellcheck="false" maxlength="30" placeholder="Usuario de tu amigo"><button class="pri" type="submit">Enviar</button></div>
+  </form>
+  <div class="msg" role="status" id="fMsg"></div>
+  <div id="fInBox" class="card" hidden><h3>Solicitudes recibidas</h3><ul id="fIn"></ul></div>
+  <div id="fOutBox" class="card" hidden><h3>Solicitudes enviadas</h3><ul id="fOut"></ul></div>
+  <h3 style="margin:18px 0 10px">Mis amigos</h3>
+  <div id="fList"></div>
+  <p class="empty" id="fLocal" hidden>Para tener amigos necesitas entrar con una cuenta.</p>
+</section>
+
+<!-- Un amigo -->
+<section id="vFriend" hidden>
+  <div class="bar"><h2 class="grow" id="fTitle"></h2><button type="button" class="ghost" id="fBack">← Amigos</button></div>
+  <nav id="fTabs"><button type="button" data-f="log" aria-pressed="true">Su registro</button><button type="button" data-f="cmp" aria-pressed="false">Comparar</button></nav>
+  <div id="fCmp" hidden>
+    <div><label for="cmpSel">Ejercicio</label><select id="cmpSel"></select></div>
+    <div class="stats" id="cmpStats" style="grid-template-columns:repeat(2,minmax(0,1fr))"></div>
+    <div class="seg" id="cmpMetric" role="toolbar" aria-label="Qué mostrar en la gráfica"></div>
+    <div id="chartBox"><div class="legend"><span id="cmpYou" style="--c:var(--acc)"></span><span id="cmpThem" style="--c:var(--acc2)"></span></div><svg id="cmpChart" role="img" aria-label="Comparación"></svg></div>
+  </div>
+  <div id="fBody"></div>
+</section>
+
 <!-- Configuración -->
-<section id="vSettings" hidden>
+<section id="vConfig" hidden>
   <h2>Configuración</h2>
   <div class="card">
     <label for="langSel">Idioma</label>
@@ -221,6 +257,19 @@ section:not([hidden]){animation:rise .3s ease-out}
     <p id="acctEmail" style="white-space:normal"></p>
     <button type="button" id="out">Cerrar sesión</button>
   </div>
+</section>
+
+<!-- Perfil -->
+<section id="vSettings" hidden>
+  <h2 id="pName">Perfil</h2>
+  <div class="stats" id="pStats"></div>
+  <form class="card" id="pEdit" hidden aria-label="Editar perfil">
+    <label for="pUser">Tu nombre de usuario (el que ven tus amigos)</label>
+    <div class="addex"><input id="pUser" autocapitalize="none" spellcheck="false" maxlength="30"><button class="pri" type="submit">Guardar</button></div>
+    <p class="msg" id="pMsg" style="white-space:normal">Para entrar en la app sigues usando el mismo usuario o email de siempre.</p>
+  </form>
+  <h3 style="margin:18px 0 10px">Mis entrenos</h3>
+  <ul class="log" id="logList"></ul>
 </section>
 </div>
 <dialog id="dlg">
@@ -252,11 +301,14 @@ const HTML_EN = {
   'Terminar entreno': 'Finish workout', 'Registro de entrenos': 'Workout log', 'Ejercicio': 'Exercise', 'Borrar ejercicio': 'Delete exercise',
   'Qué mostrar en la gráfica': 'What the chart shows', 'Apuntar una serie suelta': 'Log a single set', 'Fecha': 'Date', 'Peso (kg)': 'Weight (kg)', 'Series': 'Sets',
   'Repeticiones': 'Reps', 'Guardar': 'Save', 'Historial': 'History', 'Aún no hay ejercicios. Crea una rutina para empezar.': 'No exercises yet. Create a routine to start.',
-  'Configuración': 'Settings', 'Idioma': 'Language', 'Exportar a Excel': 'Export to Excel',
+  'Configuración': 'Settings', 'Editar perfil': 'Edit profile', 'Tu nombre de usuario (el que ven tus amigos)': 'Your username (what friends see)',
+  'Para entrar en la app sigues usando el mismo usuario o email de siempre.': 'You still sign in with your usual username or email.', 'Perfil': 'Profile', 'Mis entrenos': 'My workouts', 'Entrenos de tus amigos': "Friends' workouts", 'Idioma': 'Language', 'Exportar a Excel': 'Export to Excel',
   'Descarga todos tus datos en un archivo .xlsx con tres hojas: series, entrenos y rutinas.': 'Download all your data as an .xlsx file with three sheets: sets, workouts and routines.',
   'Descargar Excel': 'Download Excel', 'Cuenta': 'Account', 'Cerrar sesión': 'Sign out', '¿Guardar los cambios en la rutina?': 'Save the changes to the routine?',
   'Has cambiado los ejercicios o las series. Si dices que sí, la rutina queda como el entreno de hoy.': 'You changed the exercises or sets. If you say yes, the routine will match today’s workout.',
-  'Sí, guardar': 'Yes, save', 'Seguir entrenando': 'Keep training', 'Ejercicios de la rutina': 'Routine exercises', 'Entrar': 'Sign in'
+  'Sí, guardar': 'Yes, save', 'Amigos': 'Friends', 'Añadir amigo': 'Add friend', 'Añadir amigo por su usuario': "Add a friend by username", 'Usuario de tu amigo': "Friend's username",
+  'Enviar': 'Send', 'Solicitudes recibidas': 'Requests received', 'Solicitudes enviadas': 'Requests sent', 'Mis amigos': 'My friends',
+  'Para tener amigos necesitas entrar con una cuenta.': 'You need to sign in to have friends.', '← Amigos': '← Friends', 'Su registro': 'Their log', 'Comparar': 'Compare', 'Comparación': 'Comparison', 'Seguir entrenando': 'Keep training', 'Ejercicios de la rutina': 'Routine exercises', 'Entrar': 'Sign in'
 };
 if (EN) {
   document.documentElement.lang = 'en';
@@ -300,11 +352,11 @@ const cloud = {
   name: 'Sincronizado',
   async load() {
     const kinds = Object.keys(data);
-    const res = await Promise.all(kinds.map(k => sb.from(k).select('*')));
+    const res = await Promise.all(kinds.map(k => sb.from(k).select('*').eq('user_id', me))); // friends' rows are readable too, so keep mine only
     const bad = res.find(r => r.error);
     if (bad) { $('sync').textContent = tr('Error al sincronizar', 'Sync error'); console.error(bad.error); return; }
     kinds.forEach((k, i) => data[k] = res[i].data.map(r => fromRow(k, r)));
-    $('sync').textContent = 'Sincronizado'; render();
+    $('sync').textContent = tr('Sincronizado', 'Synced'); render();
   },
   async put(kind, o) {
     const { error } = await sb.from(kind).upsert(toRow(kind, o)); if (error) throw error;
@@ -321,8 +373,8 @@ async function safe(fn) {
 
 function go(v) {
   view = v;
-  for (const [k, id] of [['routines','vRoutines'],['edit','vEdit'],['workout','vWorkout'],['log','vLog'],['progress','vProgress'],['settings','vSettings']]) $(id).hidden = k !== v;
-  for (const b of $('tabs').children) b.setAttribute('aria-pressed', b.dataset.v === v || (['edit', 'workout'].includes(v) && b.dataset.v === 'routines'));
+  for (const [k, id] of [['routines','vRoutines'],['edit','vEdit'],['workout','vWorkout'],['feed','vFeed'],['progress','vProgress'],['settings','vSettings'],['config','vConfig'],['friends','vFriends'],['friend','vFriend']]) $(id).hidden = k !== v;
+  for (const b of $('tabs').children) b.setAttribute('aria-pressed', b.dataset.v === v || (['edit', 'workout'].includes(v) && b.dataset.v === 'routines') || (v === 'friend' && b.dataset.v === 'friends'));
   render();
   if (v === 'progress') draw();
 }
@@ -331,7 +383,10 @@ function go(v) {
 function render() {
   if (view === 'routines') renderRoutines();
   if (view === 'progress') renderProgress();
-  if (view === 'log') renderLog();
+  if (view === 'settings') renderProfile();
+  if (view === 'feed') renderFeed();
+  if (view === 'friends') { $('fLocal').hidden = !!sb; $('fAdd').hidden = !sb; renderFriends(); if (sb && me) loadFriends(); }
+  if (view === 'friend') renderFriend();
 }
 
 function renderRoutines() {
@@ -502,32 +557,73 @@ async function finish(saveRoutine) {
   if (!ok) return;
   const upd = saveRoutine ? tr(' Rutina actualizada.', ' Routine updated.') : '';
   say(n ? tr(`Entreno guardado: ${n} ${n === 1 ? 'serie' : 'series'} en ${dur(Date.now() - wo.started)}.`, `Workout saved: ${n} ${n === 1 ? 'set' : 'sets'} in ${dur(Date.now() - wo.started)}.`) + upd : tr('Entreno sin series, no se guarda en el registro.', 'Workout had no sets, not logged.') + upd);
-  wo = null; keepWo(); go(n ? 'log' : 'routines');
+  wo = null; keepWo(); go(n ? 'settings' : 'routines');
 }
 
 // ---------- Registro ----------
 const longDate = s => { const [y, m, d] = s.split('-'); const t = new Date(y, m - 1, d).toLocaleDateString(LOC, { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' }); return t[0].toUpperCase() + t.slice(1); };
 const openLogs = new Set();
-function renderLog() {
-  const ws = [...data.workouts].sort((a, b) => b.started - a.started);
-  $('logList').innerHTML = ws.length ? ws.map((w, n) => {
-    const es = data.entries.filter(e => e.workoutId === w.id).sort((a, b) => a.t - b.t);
+function renderLog() { $('logList').innerHTML = logHtml(data, true); }
+function renderProfile() {
+  $('pName').textContent = myName || tr('Perfil', 'Profile');
+  $('pEdit').hidden = !sb || !me;
+  if (document.activeElement !== $('pUser')) $('pUser').value = myName;
+  const prs = data.entries.filter(e => isRecord(e, data.entries)).length;
+  $('pStats').innerHTML = `<div><b class="big">${data.workouts.length}</b><small>${tr('Entrenos', 'Workouts')}</small></div>
+    <div><b class="big">${data.entries.length}</b><small>${tr('Series', 'Sets')}</small></div><div><b class="big">${prs}</b><small>${tr('Récords', 'Records')}</small></div>`;
+  renderLog();
+}
+$('pEdit').addEventListener('submit', async e => {
+  e.preventDefault();
+  const u = $('pUser').value.trim().toLowerCase();
+  if (u === myName) return;
+  if (!/^[a-z0-9._-]{3,30}$/.test(u)) { $('pMsg').textContent = tr('De 3 a 30 letras, números, puntos o guiones, sin espacios.', '3 to 30 letters, numbers, dots or dashes, no spaces.'); return; }
+  const r = myName ? await sb.from('profiles').update({ username: u }).eq('id', me) : await sb.from('profiles').insert({ id: me, username: u });
+  if (r.error) { $('pMsg').textContent = r.error.code === '23505' ? tr(`El usuario «${u}» ya está cogido.`, `Username «${u}» is taken.`) : r.error.message; return; }
+  myName = u; $('pMsg').textContent = tr(`Guardado. Ahora tus amigos te encuentran como «${u}».`, `Saved. Friends now find you as «${u}».`); renderProfile();
+});
+// Friends' workouts, newest first, each with its owner's username. Fetched when the tab opens.
+let feed = null;
+async function renderFeed() {
+  const el = $('feedList');
+  if (!sb || !me) { el.innerHTML = `<li class="empty">${tr('Para ver entrenos de amigos necesitas entrar con una cuenta.', 'Sign in to see your friends’ workouts.')}</li>`; return; }
+  if (feed) el.innerHTML = logHtml(feed, false, w => feed.names[w.user_id]);
+  else el.innerHTML = `<li class="empty">${tr('Cargando…', 'Loading…')}</li>`;
+  await loadFriends();
+  const ids = fr.list.map(f => f.id);
+  if (!ids.length) { feed = null; el.innerHTML = `<li class="empty">${tr('Añade amigos en la pestaña Amigos para ver aquí sus entrenos.', 'Add friends in the Friends tab to see their workouts here.')}</li>`; return; }
+  const res = await Promise.all(['exercises', 'workouts', 'entries'].map(k => sb.from(k).select('*').in('user_id', ids)));
+  const bad = res.find(r => r.error); if (bad) { el.innerHTML = `<li class="empty">${esc(bad.error.message)}</li>`; return; }
+  feed = { exercises: res[0].data, workouts: res[1].data.map(r => fromRow('workouts', r)), entries: res[2].data.map(r => fromRow('entries', r)),
+    names: Object.fromEntries(fr.list.map(f => [f.id, f.name])) };
+  if (view === 'feed') el.innerHTML = logHtml(feed, false, w => feed.names[w.user_id]);
+}
+$('feedList').addEventListener('click', e => {
+  const o = e.target.closest('[data-open]'); if (!o) return;
+  const li = o.parentElement, open = li.classList.toggle('open'); o.setAttribute('aria-expanded', open);
+});
+// d is my data or a friend's; a friend's log is read only.
+function logHtml(d, mine, who) {
+  const exName = id => d.exercises.find(e => e.id === id)?.name ?? '¿?';
+  const ws = [...d.workouts].sort((a, b) => b.started - a.started);
+  return ws.length ? ws.map((w, n) => {
+    const es = d.entries.filter(e => e.workoutId === w.id).sort((a, b) => a.t - b.t);
     const byEx = [...new Set(es.map(e => e.exerciseId))];
-    const prs = es.filter(e => isRecord(e, data.entries)).length;
+    const prs = es.filter(e => isRecord(e, d.entries)).length;
     const open = openLogs.has(w.id);
     return `<li class="card wo anim${open ? ' open' : ''}" style="--i:${n}">
       <button type="button" data-open="${esc(w.id)}" aria-expanded="${open}">
-        <h3>${esc(w.name)}</h3>
+        <h3>${who ? `<span style="color:var(--acc)">${esc(who(w) || '¿?')}</span> · ` : ''}${esc(w.name)}</h3>
         <span class="chev" aria-hidden="true"></span>
         <p style="white-space:normal">${esc(longDate(w.date))} · ${hm(w.started)}–${hm(w.ended)} (${esc(dur(w.ended - w.started))}) · ${byEx.length} ${byEx.length === 1 ? tr('ejercicio', 'exercise') : tr('ejercicios', 'exercises')} · ${es.length} ${es.length === 1 ? tr('serie', 'set') : tr('series', 'sets')}${prs ? `<span class="pr">${prs} PR</span>` : ''}</p>
       </button>
       <div class="fold"><div>
         ${byEx.map(id => `<div class="exb"><h4>${esc(exName(id))}</h4><ol>${es.filter(e => e.exerciseId === id).map((e, k) =>
-          `<li><span>${tr('Serie', 'Set')} ${k + 1}</span><span><b>${esc(e.weight)} kg</b> × ${esc(e.reps)}${isRecord(e, data.entries) ? '<span class="pr">PR</span>' : ''}</span></li>`).join('')}</ol></div>`).join('')}
-        <div class="bar"><span class="grow"></span><button class="ghost" type="button" data-wdel="${esc(w.id)}">${tr('Borrar entreno', 'Delete workout')}</button></div>
+          `<li><span>${tr('Serie', 'Set')} ${k + 1}</span><span><b>${esc(e.weight)} kg</b> × ${esc(e.reps)}${isRecord(e, d.entries) ? '<span class="pr">PR</span>' : ''}</span></li>`).join('')}</ol></div>`).join('')}
+        ${mine ? `<div class="bar"><span class="grow"></span><button class="ghost" type="button" data-wdel="${esc(w.id)}">${tr('Borrar entreno', 'Delete workout')}</button></div>` : ''}
       </div></div>
     </li>`;
-  }).join('') : `<li class="empty">${tr('Aún no hay entrenos. Empieza una rutina y al terminar aparecerá aquí.', 'No workouts yet. Start a routine and it will show up here when you finish.')}</li>`;
+  }).join('') : `<li class="empty">${mine ? tr('Aún no hay entrenos. Empieza una rutina y al terminar aparecerá aquí.', 'No workouts yet. Start a routine and it will show up here when you finish.') : tr('Todavía no tiene entrenos.', 'No workouts yet.')}</li>`;
 }
 
 $('logList').addEventListener('click', async e => {
@@ -545,6 +641,131 @@ $('logList').addEventListener('click', async e => {
   });
   if (ok) { say(tr('Entreno borrado.', 'Workout deleted.')); render(); }
 });
+
+// ---------- Amigos ----------
+// Friends see each other's exercises, workouts and sets (read only); the database rules in amigos.sql enforce it.
+let me = null, myName = '', fr = { list: [], incoming: [], outgoing: [] }, friend = null, fData = null, fTab = 'log', fSel = null;
+const fsay = t => { $('fMsg').textContent = t; };
+async function ensureProfile(name) {
+  const { data: p, error } = await sb.from('profiles').select('username').eq('id', me).maybeSingle();
+  if (error) return false;
+  if (p) { myName = p.username; return true; }
+  myName = name.toLowerCase().replace(/[^a-z0-9._-]/g, '').slice(0, 30);
+  const r = await sb.from('profiles').insert({ id: me, username: myName });
+  if (r.error) { console.error(r.error); myName = ''; }
+  return true;
+}
+async function loadFriends() {
+  if (!sb || !me) return;
+  const { data: rows, error } = await sb.from('friendships').select('*');
+  if (error) { fsay(tr('Falta activar los amigos en Supabase: ejecuta el archivo amigos.sql.', 'Friends are not set up in Supabase yet: run amigos.sql.')); console.error(error); return; }
+  const ids = [...new Set(rows.map(r => r.requester === me ? r.addressee : r.requester))];
+  const { data: ps } = ids.length ? await sb.from('profiles').select('id,username').in('id', ids) : { data: [] };
+  const nm = id => ps?.find(p => p.id === id)?.username || '¿?';
+  const other = r => { const id = r.requester === me ? r.addressee : r.requester; return { fid: r.id, id, name: nm(id) }; };
+  fr = {
+    list: rows.filter(r => r.status === 'accepted').map(other),
+    incoming: rows.filter(r => r.status === 'pending' && r.addressee === me).map(other),
+    outgoing: rows.filter(r => r.status === 'pending' && r.requester === me).map(other)
+  };
+  if (view === 'friends') renderFriends();
+}
+function renderFriends() {
+  $('myUser').textContent = myName ? tr(`Tu usuario es «${myName}». Dáselo a tus amigos para que te añadan.`, `Your username is «${myName}». Share it so friends can add you.`) : '';
+  const row = (f, btns) => `<li><span class="w">${esc(f.name)}</span>${btns}</li>`;
+  $('fIn').innerHTML = fr.incoming.map(f => row(f, `<button type="button" class="pri" data-acc="${f.fid}">${tr('Aceptar', 'Accept')}</button><button type="button" data-rm="${f.fid}">${tr('Rechazar', 'Decline')}</button>`)).join('');
+  $('fInBox').hidden = !fr.incoming.length;
+  $('fOut').innerHTML = fr.outgoing.map(f => row(f, `<span class="d">${tr('Pendiente', 'Pending')}</span><button type="button" data-rm="${f.fid}">${tr('Cancelar', 'Cancel')}</button>`)).join('');
+  $('fOutBox').hidden = !fr.outgoing.length;
+  $('fList').innerHTML = fr.list.length ? fr.list.map((f, i) => `<div class="card anim" style="--i:${i}"><h3>${esc(f.name)}</h3>
+      <div class="bar"><button type="button" class="pri" data-see="${esc(f.id)}">${tr('Ver registro', 'See log')}</button><button type="button" data-cmp="${esc(f.id)}">${tr('Comparar', 'Compare')}</button>
+      <span class="grow"></span><button type="button" class="ghost" data-unf="${f.fid}">${tr('Quitar', 'Remove')}</button></div></div>`).join('')
+    : `<p class="empty">${tr('Aún no tienes amigos añadidos.', 'No friends added yet.')}</p>`;
+}
+$('fAdd').addEventListener('submit', async e => {
+  e.preventDefault();
+  const u = $('fName').value.trim().toLowerCase(); if (!u) return;
+  if (u === myName) return fsay(tr('Ese eres tú.', "That's you."));
+  const { data: p } = await sb.from('profiles').select('id,username').eq('username', u).maybeSingle();
+  if (!p) return fsay(tr(`No existe ningún usuario «${u}».`, `There's no user «${u}».`));
+  if (fr.list.some(f => f.id === p.id)) return fsay(tr(`${u} ya es tu amigo.`, `${u} is already your friend.`));
+  const inc = fr.incoming.find(f => f.id === p.id);
+  const r = inc ? await sb.from('friendships').update({ status: 'accepted' }).eq('id', inc.fid)
+                : await sb.from('friendships').insert({ addressee: p.id });
+  if (r.error) return fsay(r.error.code === '23505' ? tr('Ya le enviaste una solicitud.', 'Request already sent.') : r.error.message);
+  $('fName').value = ''; fsay(inc ? tr(`Ahora ${u} y tú sois amigos.`, `You and ${u} are now friends.`) : tr(`Solicitud enviada a ${u}. Cuando la acepte, os veréis los registros.`, `Request sent to ${u}. Once accepted, you'll see each other's logs.`));
+  loadFriends();
+});
+$('vFriends').addEventListener('click', async e => {
+  const b = e.target.closest('button'); if (!b) return;
+  if (b.dataset.acc) { const r = await sb.from('friendships').update({ status: 'accepted' }).eq('id', b.dataset.acc); if (r.error) return fsay(r.error.message); return loadFriends(); }
+  if (b.dataset.rm || b.dataset.unf) {
+    if (b.dataset.unf && !twice(b)) return;
+    const r = await sb.from('friendships').delete().eq('id', b.dataset.rm || b.dataset.unf); if (r.error) return fsay(r.error.message); return loadFriends();
+  }
+  if (b.dataset.see || b.dataset.cmp) openFriend(fr.list.find(f => f.id === (b.dataset.see || b.dataset.cmp)), b.dataset.see ? 'log' : 'cmp');
+});
+async function openFriend(f, tab) {
+  friend = f; fTab = tab; fData = null; fSel = null;
+  $('fTitle').textContent = f.name; $('fBody').innerHTML = `<p class="empty">${tr('Cargando…', 'Loading…')}</p>`;
+  go('friend');
+  const res = await Promise.all(['exercises', 'workouts', 'entries'].map(k => sb.from(k).select('*').eq('user_id', f.id)));
+  const bad = res.find(r => r.error); if (bad) { $('fBody').innerHTML = `<p class="empty">${esc(bad.error.message)}</p>`; return; }
+  fData = { exercises: res[0].data, workouts: res[1].data.map(r => fromRow('workouts', r)), entries: res[2].data.map(r => fromRow('entries', r)) };
+  renderFriend();
+}
+function renderFriend() {
+  for (const b of $('fTabs').children) b.setAttribute('aria-pressed', b.dataset.f === fTab);
+  $('fCmp').hidden = fTab !== 'cmp';
+  if (!fData) return;
+  if (fTab === 'log') { $('fBody').innerHTML = `<ul class="log">${logHtml(fData, false)}</ul>`; return; }
+  $('fBody').innerHTML = '';
+  // Exercises are matched by name, since each person has their own list.
+  const key = s => s.trim().toLowerCase();
+  const common = data.exercises.filter(e => fData.exercises.some(x => key(x.name) === key(e.name))).sort((a, b) => a.name.localeCompare(b.name));
+  if (!common.length) { $('fCmp').hidden = true; $('fBody').innerHTML = `<p class="empty">${tr('No tenéis ningún ejercicio con el mismo nombre todavía.', 'You have no exercises with the same name yet.')}</p>`; return; }
+  if (!common.some(e => key(e.name) === fSel)) fSel = key(common[0].name);
+  $('cmpSel').innerHTML = common.map(e => `<option value="${esc(key(e.name))}"${key(e.name) === fSel ? ' selected' : ''}>${esc(e.name)}</option>`).join('');
+  $('cmpYou').textContent = tr('Tú', 'You'); $('cmpThem').textContent = friend.name;
+  drawCmp();
+}
+$('fTabs').addEventListener('click', e => { const b = e.target.closest('[data-f]'); if (b) { fTab = b.dataset.f; renderFriend(); } });
+$('fBack').onclick = () => go('friends');
+$('cmpSel').onchange = e => { fSel = e.target.value; drawCmp(); };
+$('cmpMetric').addEventListener('click', e => { const b = e.target.closest('[data-m]'); if (b) { metric = b.dataset.m; drawCmp(); } });
+$('fBody').addEventListener('click', e => { // fold/unfold a friend's workout, same as in my log
+  const o = e.target.closest('[data-open]'); if (!o) return;
+  const li = o.parentElement, open = li.classList.toggle('open'); o.setAttribute('aria-expanded', open);
+});
+function drawCmp() {
+  const svg = $('cmpChart');
+  if (view !== 'friend' || fTab !== 'cmp' || !fData || !fSel) return;
+  const M = METRICS[metric];
+  $('cmpMetric').innerHTML = Object.entries(METRICS).map(([k, m]) => `<button type="button" data-m="${k}" aria-pressed="${k === metric}">${m.label}</button>`).join('');
+  const idOf = (d, n) => d.exercises.find(e => e.name.trim().toLowerCase() === n)?.id;
+  const mine = byWorkout(data.entries.filter(e => e.exerciseId === idOf(data, fSel)), M.day, data.workouts);
+  const theirs = byWorkout(fData.entries.filter(e => e.exerciseId === idOf(fData, fSel)), M.day, fData.workouts);
+  const best = s => s.length ? Math.max(...s.map(p => p.w)).toLocaleString(LOC) + ' ' + M.unit : '–';
+  $('cmpStats').innerHTML = `<div><b class="big">${esc(best(mine))}</b><small>${tr('Tu mejor', 'Your best')}</small></div><div><b class="big" style="color:var(--acc2)">${esc(best(theirs))}</b><small>${tr('Mejor de', 'Best of')} ${esc(friend.name)}</small></div>`;
+  const all = [...mine, ...theirs];
+  const W = svg.clientWidth || 300, H = 240, L = 48, R = 16, T = 20, B = 28;
+  if (!all.length) { svg.innerHTML = `<text x="${W/2}" y="${H/2}" text-anchor="middle">${tr('Sin datos todavía', 'No data yet')}</text>`; return; }
+  // Shared time axis, so both people's workouts line up by date.
+  const t0 = Math.min(...all.map(p => p.t)), t1 = Math.max(...all.map(p => p.t));
+  const ws = all.map(p => p.w), lo = Math.min(...ws), hi = Math.max(...ws), pad = (hi - lo) * 0.1 || 5;
+  const y0 = Math.max(0, lo - pad), y1 = hi + pad;
+  const x = t => t1 === t0 ? (L + W - R) / 2 : L + (t - t0) * (W - L - R) / (t1 - t0), y = w => T + (y1 - w) * (H - T - B) / (y1 - y0);
+  const ticks = [Math.ceil(y0), Math.round((y0 + y1) / 2), Math.floor(y1)];
+  const line = (s, c, who) => s.length ? `<polyline fill="none" stroke="${c}" stroke-width="3" stroke-linejoin="round" pathLength="1" points="${s.map(p => `${x(p.t)},${y(p.w)}`).join(' ')}"/>` +
+    s.map(p => `<circle cx="${x(p.t)}" cy="${y(p.w)}" r="5" fill="${c}"><title>${esc(who)} · ${esc(fmtDate(p.d))}: ${p.w.toLocaleString(LOC)} ${M.unit}</title></circle>`).join('') : '';
+  const d0 = all.reduce((a, p) => p.t < a.t ? p : a), d1 = all.reduce((a, p) => p.t > a.t ? p : a);
+  svg.innerHTML =
+    ticks.map(v => `<line x1="${L}" x2="${W-R}" y1="${y(v)}" y2="${y(v)}" stroke="var(--line)"/><text x="${L-6}" y="${y(v)+4}" text-anchor="end">${v.toLocaleString(LOC)}</text>`).join('') +
+    line(theirs, 'var(--acc2)', friend.name) + line(mine, 'var(--acc)', tr('Tú', 'You')) +
+    (d0 === d1 ? `<text x="${x(d0.t)}" y="${H-8}" text-anchor="middle">${esc(fmtDate(d0.d))}</text>`
+      : `<text x="${L}" y="${H-8}">${esc(fmtDate(d0.d))}</text><text x="${W-R}" y="${H-8}" text-anchor="end">${esc(fmtDate(d1.d))}</text>`);
+}
+const cmpRO = new ResizeObserver(drawCmp); cmpRO.observe($('cmpChart'));
 
 // ---------- Progreso ----------
 function renderProgress() {
@@ -581,12 +802,12 @@ const METRICS = {
 };
 let metric = 'max';
 // One point per workout (never merged), oldest first. Loose sets from the form group by day.
-function byWorkout(rows, fn = METRICS.max.day) {
+function byWorkout(rows, fn = METRICS.max.day, wks = data.workouts) {
   const m = {};
   for (const r of rows) (m[r.workoutId || 's:' + r.date] ??= []).push(r);
   return Object.entries(m).map(([k, rs]) => ({
     d: rs[0].date, t: Math.min(...rs.map(r => r.t)),
-    name: data.workouts.find(w => w.id === k)?.name || tr('Serie suelta', 'Single set'),
+    name: wks.find(w => w.id === k)?.name || tr('Serie suelta', 'Single set'),
     w: Math.round(fn(rs) * 10) / 10
   })).sort((a, b) => a.t - b.t);
 }
@@ -701,8 +922,12 @@ else {
     show(!!session);
     const who = (session?.user?.email || '').replace('@' + USER_DOMAIN, '');
     $('acctEmail').textContent = session ? tr(`Has entrado como ${who}`, `Signed in as ${who}`) : '';
-    if (!session) { data = { exercises: [], routines: [], workouts: [], entries: [] }; render(); }
-    if (session && (ev === 'INITIAL_SESSION' || ev === 'SIGNED_IN')) { $('sync').textContent = 'Cargando…'; cloud.load().then(resume); }
+    me = session?.user?.id || null;
+    if (!session) { data = { exercises: [], routines: [], workouts: [], entries: [] }; fr = { list: [], incoming: [], outgoing: [] }; myName = ''; feed = null; render(); }
+    if (session && (ev === 'INITIAL_SESSION' || ev === 'SIGNED_IN')) {
+      $('sync').textContent = tr('Cargando…', 'Loading…'); cloud.load().then(resume);
+      ensureProfile(who.split('@')[0]).then(ok => { if (ok) loadFriends(); render(); });
+    }
   });
   // Pick up changes made on the other device when coming back to the app.
   addEventListener('visibilitychange', () => document.visibilityState === 'visible' && !$('app').hidden && cloud.load());
