@@ -122,8 +122,8 @@ section:not([hidden]){animation:rise .3s ease-out}
 
 <form id="auth" hidden aria-label="Entrar">
   <p>Entra con tu cuenta para ver tus datos en el móvil y en el ordenador.</p>
-  <div><label for="aEmail">Email</label><input id="aEmail" type="email" autocomplete="email" required></div>
-  <div><label for="aPass">Contraseña</label><input id="aPass" type="password" autocomplete="current-password" minlength="6" required></div>
+  <div><label for="aEmail">Usuario</label><input id="aEmail" autocomplete="username" autocapitalize="none" spellcheck="false" placeholder="Tu usuario (o tu email)" required></div>
+  <div><label for="aPass">Contraseña</label><div class="addex"><input id="aPass" type="password" autocomplete="current-password" minlength="6" required><button type="button" id="aEye" aria-pressed="false">Mostrar</button></div></div>
   <button class="pri" type="submit" id="aIn">Entrar</button>
   <button type="submit" id="aNew">Crear cuenta</button>
   <div class="msg" role="status" id="aMsg"></div>
@@ -239,10 +239,11 @@ const $ = id => document.getElementById(id);
 let lang = 'es'; try { lang = localStorage.getItem('gym.lang') || 'es'; } catch {}
 const EN = lang === 'en', LOC = EN ? 'en-GB' : 'es-ES';
 const tr = (es, en) => EN ? en : es;
+const USER_DOMAIN = 'usuarios.joseparagonesf-svg.github.io';
 // Fixed text in the HTML, translated once at load.
 const HTML_EN = {
   'Cargando…': 'Loading…', 'Entra con tu cuenta para ver tus datos en el móvil y en el ordenador.': 'Sign in to see your data on your phone and computer.',
-  'Contraseña': 'Password', 'Entrar': 'Sign in', 'Crear cuenta': 'Create account', 'Rutinas': 'Routines', 'Registro': 'Log', 'Progreso': 'Progress',
+  'Contraseña': 'Password', 'Usuario': 'Username', 'Tu usuario (o tu email)': 'Your username (or email)', 'Mostrar': 'Show', 'Entrar': 'Sign in', 'Crear cuenta': 'Create account', 'Rutinas': 'Routines', 'Registro': 'Log', 'Progreso': 'Progress',
   'Config.': 'Settings', 'Mis rutinas': 'My routines', '+ Nueva rutina': '+ New routine', 'Nueva rutina': 'New routine', 'Nombre de la rutina': 'Routine name',
   'p. ej. Pierna, Upper, Full body': 'e.g. Legs, Upper, Full body', 'Ejercicios': 'Exercises', '+ Añadir ejercicio': '+ Add exercise', 'Guardar rutina': 'Save routine',
   'Cancelar': 'Cancel', 'Borrar rutina': 'Delete routine', 'Tiempo de entreno': 'Workout time',
@@ -698,7 +699,8 @@ else {
   store = cloud;
   sb.auth.onAuthStateChange((ev, session) => {
     show(!!session);
-    $('acctEmail').textContent = session ? tr(`Has entrado como ${session.user?.email || ''}`, `Signed in as ${session.user?.email || ''}`) : '';
+    const who = (session?.user?.email || '').replace('@' + USER_DOMAIN, '');
+    $('acctEmail').textContent = session ? tr(`Has entrado como ${who}`, `Signed in as ${who}`) : '';
     if (!session) { data = { exercises: [], routines: [], workouts: [], entries: [] }; render(); }
     if (session && (ev === 'INITIAL_SESSION' || ev === 'SIGNED_IN')) { $('sync').textContent = 'Cargando…'; cloud.load().then(resume); }
   });
@@ -706,13 +708,23 @@ else {
   addEventListener('visibilitychange', () => document.visibilityState === 'visible' && !$('app').hidden && cloud.load());
   $('auth').addEventListener('submit', async e => {
     e.preventDefault();
-    const creds = { email: $('aEmail').value.trim(), password: $('aPass').value };
+    // A username becomes a made-up address on a domain that never gets mail; a real email still works as before.
+    const u = $('aEmail').value.trim().toLowerCase(), isMail = u.includes('@');
+    if (!isMail && !/^[a-z0-9._-]{3,30}$/.test(u)) { $('aMsg').textContent = tr('El usuario debe tener de 3 a 30 letras, números, puntos, guiones o guiones bajos, sin espacios.', 'Username: 3 to 30 letters, numbers, dots, dashes or underscores, no spaces.'); return; }
+    const creds = { email: isMail ? u : `${u}@${USER_DOMAIN}`, password: $('aPass').value };
     const signup = e.submitter?.id === 'aNew';
     $('aMsg').textContent = signup ? tr('Creando cuenta…', 'Creating account…') : tr('Entrando…', 'Signing in…');
     const { data: d, error } = signup ? await sb.auth.signUp(creds) : await sb.auth.signInWithPassword(creds);
-    $('aMsg').textContent = error ? (error.message.includes('Invalid login') ? tr('Email o contraseña incorrectos.', 'Wrong email or password.') : error.message)
-      : (signup && !d.session ? tr('Revisa tu email para confirmar la cuenta y luego entra.', 'Check your email to confirm the account, then sign in.') : '');
+    $('aMsg').textContent = error ? (error.message.includes('Invalid login') ? tr('Usuario o contraseña incorrectos.', 'Wrong username or password.') : error.message)
+      : (signup && !d.session ? (isMail ? tr('Revisa tu email para confirmar la cuenta y luego entra.', 'Check your email to confirm the account, then sign in.')
+        : tr('Cuenta creada, pero Supabase pide confirmar por email. Desactiva «Confirm email» en Supabase y vuelve a crearla.', 'Account created, but Supabase requires email confirmation. Turn off «Confirm email» in Supabase.')) : '');
   });
+  $('aEye').onclick = () => {
+    const show = $('aPass').type === 'password';
+    $('aPass').type = show ? 'text' : 'password';
+    $('aEye').textContent = show ? tr('Ocultar', 'Hide') : tr('Mostrar', 'Show');
+    $('aEye').setAttribute('aria-pressed', show);
+  };
   $('out').onclick = () => { go('routines'); sb.auth.signOut(); };
 }
 }
