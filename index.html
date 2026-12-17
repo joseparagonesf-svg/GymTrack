@@ -257,7 +257,7 @@ section:not([hidden]){animation:rise .3s ease-out}
     <p id="acctEmail" style="white-space:normal"></p>
     <button type="button" id="out">Cerrar sesión</button>
   </div>
-  <p class="msg" style="text-align:center">GymTrack · versión 17-12 23:10</p>
+  <p class="msg" style="text-align:center">GymTrack · versión 17-12 23:15</p>
 </section>
 
 <!-- Perfil -->
@@ -696,7 +696,7 @@ function renderFriends() {
   $('fInBox').hidden = !fr.incoming.length;
   $('fOut').innerHTML = fr.outgoing.map(f => row(f, `<span class="d">${tr('Pendiente', 'Pending')}</span><button type="button" data-rm="${f.fid}">${tr('Cancelar', 'Cancel')}</button>`)).join('');
   $('fOutBox').hidden = !fr.outgoing.length;
-  show1($('fList'), fr.list.length ? fr.list.map((f, i) => `<div class="card anim" style="--i:${i}"><h3>${esc(f.name)}</h3>
+  show1($('fList'), fr.list.length ? fr.list.map((f, i) => `<div class="card anim" style="--i:${i}"><h3 style="margin:2px 0 14px">${esc(f.name)}</h3>
       <div class="bar"><button type="button" class="pri" data-see="${esc(f.id)}">${tr('Ver registro', 'See log')}</button><button type="button" data-cmp="${esc(f.id)}">${tr('Comparar', 'Compare')}</button>
       <span class="grow"></span><button type="button" class="ghost" data-unf="${f.fid}">${tr('Quitar', 'Remove')}</button></div></div>`).join('')
     : `<p class="empty">${tr('Aún no tienes amigos añadidos.', 'No friends added yet.')}</p>`);
