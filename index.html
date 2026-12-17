@@ -257,6 +257,7 @@ section:not([hidden]){animation:rise .3s ease-out}
     <p id="acctEmail" style="white-space:normal"></p>
     <button type="button" id="out">Cerrar sesión</button>
   </div>
+  <p class="msg" style="text-align:center">GymTrack · versión 17-12 22:05</p>
 </section>
 
 <!-- Perfil -->
@@ -354,7 +355,7 @@ const cloud = {
     const kinds = Object.keys(data);
     const res = await Promise.all(kinds.map(k => sb.from(k).select('*').eq('user_id', me))); // friends' rows are readable too, so keep mine only
     const bad = res.find(r => r.error);
-    if (bad) { $('sync').textContent = tr('Error al sincronizar', 'Sync error'); console.error(bad.error); return; }
+    if (bad) { $('sync').textContent = tr('Error al sincronizar', 'Sync error'); say(`${tr('Error al cargar tus datos', 'Error loading your data')}: ${bad.error.message}`); console.error(bad.error); return; }
     kinds.forEach((k, i) => data[k] = res[i].data.map(r => fromRow(k, r)));
     $('sync').textContent = tr('Sincronizado', 'Synced'); render();
   },
