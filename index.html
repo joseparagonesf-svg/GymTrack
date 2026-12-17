@@ -546,12 +546,17 @@ $('dlgYes').onclick = () => { $('dlg').close(); finish(true); };
 $('dlgNo').onclick = () => { $('dlg').close(); finish(false); };
 $('dlgBack').onclick = () => $('dlg').close();
 async function finish(saveRoutine) {
-  const n = wo.ex.reduce((a, x) => a + x.sets.filter(s => s.entryId).length, 0);
+  let n = 0;
   const ok = await safe(async () => {
-    if (saveRoutine) {
-      const r = data.routines.find(x => x.id === wo.routineId);
-      await store.put('routines', { ...r, items: wo.ex.map(x => ({ exerciseId: x.exerciseId, sets: x.sets.length })) });
+    // Sets with kg and reps typed in but no ✓ pressed still count: save them now.
+    for (const x of wo.ex) for (const s of x.sets) {
+      if (s.entryId || s.kg === '' || s.reps === '' || !(+s.kg >= 0) || !(+s.reps >= 1)) continue;
+      const o = { id: uid(), exerciseId: x.exerciseId, workoutId: wo.id, date: wo.date, weight: +s.kg, sets: 1, reps: +s.reps, t: Date.now() };
+      await store.put('entries', o); s.entryId = o.id; keepWo();
     }
+    n = wo.ex.reduce((a, x) => a + x.sets.filter(s => s.entryId).length, 0);
+    const r = saveRoutine && data.routines.find(x => x.id === wo.routineId);
+    if (r) await store.put('routines', { ...r, items: wo.ex.map(x => ({ exerciseId: x.exerciseId, sets: x.sets.length })) });
     if (n) await store.put('workouts', { id: wo.id, routine: wo.routineId, name: wo.name, date: wo.date, started: wo.started, ended: Date.now() });
   });
   if (!ok) return;
