@@ -77,6 +77,9 @@ li button{min-height:36px;min-width:44px;padding:0 10px;background:none;border-c
 .pr{display:inline-block;background:var(--acc);color:var(--acc-ink);font-size:12px;font-weight:700;border-radius:8px;padding:0 6px;margin-left:6px;vertical-align:middle}
 .sets .pr{display:block;margin:2px auto 0;width:max-content;font-size:11px;padding:0 4px}
 #woTime{font-family:"Barlow Condensed",Barlow,sans-serif;font-size:22px;color:var(--mut);font-variant-numeric:tabular-nums}
+.exh{display:flex;align-items:center;gap:6px;margin-bottom:10px}
+.mv{min-height:40px;width:40px;padding:0;font-size:18px}
+.mv:disabled{opacity:.3;cursor:default}
 .addex{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px}
 .log li{display:block}
 .log>li{border:0}
@@ -257,7 +260,7 @@ section:not([hidden]){animation:rise .3s ease-out}
     <p id="acctEmail" style="white-space:normal"></p>
     <button type="button" id="out">Cerrar sesión</button>
   </div>
-  <p class="msg" style="text-align:center">GymTrack · versión 17-12 23:15</p>
+  <p class="msg" style="text-align:center">GymTrack · versión 18-12 23:10</p>
 </section>
 
 <!-- Perfil -->
@@ -484,7 +487,9 @@ function lastSets(exId) {
 function drawWorkout() {
   $('woList').innerHTML = wo.ex.map((x, xi) => {
     const prev = lastSets(x.exerciseId);
-    return `<div class="card"><h3 style="margin-bottom:10px">${esc(exName(x.exerciseId))}</h3>
+    return `<div class="card"><div class="exh"><h3 class="grow">${esc(exName(x.exerciseId))}</h3>
+      <button type="button" class="mv" data-mv="${xi},-1" aria-label="${tr('Subir', 'Move up')}"${xi === 0 ? ' disabled' : ''}>↑</button>
+      <button type="button" class="mv" data-mv="${xi},1" aria-label="${tr('Bajar', 'Move down')}"${xi === wo.ex.length - 1 ? ' disabled' : ''}>↓</button></div>
       <div class="sets"><span class="h">${tr('Serie', 'Set')}</span><span class="h">Kg</span><span class="h">Reps</span><span></span></div>
       ${x.sets.map((s, si) => setRow(xi, si, s, prev[si] || prev.at(-1))).join('')}
       <div class="bar"><button type="button" class="ghost" data-add="${xi}">${tr('+ Añadir serie', '+ Add set')}</button><button type="button" class="ghost" data-rmset="${xi}">${tr('− Quitar serie', '− Remove set')}</button></div></div>`;
@@ -505,6 +510,14 @@ $('woList').addEventListener('input', e => {
 $('woList').addEventListener('click', async e => {
   const add = e.target.closest('[data-add]');
   if (add) { wo.ex[add.dataset.add].sets.push(blankSet()); keepWo(); drawWorkout(); return; }
+  const mv = e.target.closest('[data-mv]');
+  if (mv) { // swap with the neighbour; on finish this new order can be saved into the routine
+    const [i, d] = mv.dataset.mv.split(',').map(Number), j = i + d;
+    if (j < 0 || j >= wo.ex.length) return;
+    [wo.ex[i], wo.ex[j]] = [wo.ex[j], wo.ex[i]]; keepWo(); drawWorkout();
+    $('woList').querySelector(`[data-mv="${j},${d}"]`)?.focus();
+    return;
+  }
   const rm = e.target.closest('[data-rmset]');
   if (rm) { // removes the last set; with none left, the exercise leaves the workout
     const x = wo.ex[rm.dataset.rmset], s = x.sets.at(-1);
@@ -618,8 +631,9 @@ function refresh(el, html) {
   if (tmp.innerHTML !== el.innerHTML.replace(/ anim/g, '')) el.innerHTML = tmp.innerHTML;
 }
 $('feedList').addEventListener('click', e => {
-  const o = e.target.closest('[data-open]'); if (!o) return;
-  const li = o.parentElement, open = li.classList.toggle('open'); o.setAttribute('aria-expanded', open);
+  const o = e.target.closest('[data-open]');
+  if (o) { const li = o.parentElement, open = li.classList.toggle('open'); o.setAttribute('aria-expanded', open); return; }
+  delWorkout(e.target.closest('[data-wdel]'));
 });
 // d is my data or a friend's; a friend's log is read only.
 function logHtml(d, mine, who) {
@@ -639,7 +653,7 @@ function logHtml(d, mine, who) {
       <div class="fold"><div>
         ${byEx.map(id => `<div class="exb"><h4>${esc(exName(id))}</h4><ol>${es.filter(e => e.exerciseId === id).map((e, k) =>
           `<li><span>${tr('Serie', 'Set')} ${k + 1}</span><span><b>${esc(e.weight)} kg</b> × ${esc(e.reps)}${isRecord(e, d.entries) ? '<span class="pr">PR</span>' : ''}</span></li>`).join('')}</ol></div>`).join('')}
-        ${mine ? `<div class="bar"><span class="grow"></span><button class="ghost" type="button" data-wdel="${esc(w.id)}">${tr('Borrar entreno', 'Delete workout')}</button></div>` : ''}
+        ${mine || w.mine ? `<div class="bar"><span class="grow"></span><button class="ghost" type="button" data-wdel="${esc(w.id)}">${tr('Borrar entreno', 'Delete workout')}</button></div>` : ''}
       </div></div>
     </li>`;
   }).join('') : `<li class="empty">${mine ? tr('Aún no hay entrenos. Empieza una rutina y al terminar aparecerá aquí.', 'No workouts yet. Start a routine and it will show up here when you finish.') : who ? tr('Aún no hay entrenos tuyos ni de tus amigos. Empieza una rutina y aparecerá aquí.', 'No workouts from you or your friends yet. Start a routine and it will show up here.') : tr('Todavía no tiene entrenos.', 'No workouts yet.')}</li>`;
@@ -652,14 +666,17 @@ $('logList').addEventListener('click', async e => {
     o.setAttribute('aria-expanded', open); open ? openLogs.add(o.dataset.open) : openLogs.delete(o.dataset.open);
     return;
   }
-  const b = e.target.closest('[data-wdel]'); if (!b || !twice(b, tr('¿Seguro? Pulsa otra vez', 'Sure? Tap again'))) return;
+  delWorkout(e.target.closest('[data-wdel]'));
+});
+async function delWorkout(b) {
+  if (!b || !twice(b, tr('¿Seguro? Pulsa otra vez', 'Sure? Tap again'))) return;
   const id = b.dataset.wdel;
   const ok = await safe(async () => {
     for (const en of data.entries.filter(en => en.workoutId === id)) await store.del('entries', en.id);
     await store.del('workouts', id);
   });
   if (ok) { say(tr('Entreno borrado.', 'Workout deleted.')); render(); }
-});
+}
 
 // ---------- Amigos ----------
 // Friends see each other's exercises, workouts and sets (read only); the database rules in amigos.sql enforce it.
