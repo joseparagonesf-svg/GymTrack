@@ -117,6 +117,9 @@ button:active{transform:scale(.96)}
 section:not([hidden]){animation:rise .3s ease-out}
 .anim{animation:rise .35s ease-out backwards;animation-delay:calc(var(--i,0)*45ms)}
 .sets.just .ok,.sets.just input{animation:pop .35s ease-out}
+@keyframes unpop{from{background:var(--from);border-color:var(--acc);transform:scale(1.1)}50%{transform:scale(.8)}}
+.sets.undone .ok{--from:var(--acc);animation:unpop .35s ease-out}
+.sets.undone input{--from:var(--done);animation:unpop .35s ease-out}
 .pr{animation:pop .45s ease-out}
 #chart polyline{stroke-dasharray:1;animation:line .8s ease-out both}
 #chart circle,#chart text{animation:fade .5s ease-out .3s backwards}
@@ -260,7 +263,7 @@ section:not([hidden]){animation:rise .3s ease-out}
     <p id="acctEmail" style="white-space:normal"></p>
     <button type="button" id="out">Cerrar sesión</button>
   </div>
-  <p class="msg" style="text-align:center">GymTrack · versión 18-12 23:10</p>
+  <p class="msg" style="text-align:center">GymTrack · versión 27-12 21:20</p>
 </section>
 
 <!-- Perfil -->
@@ -455,7 +458,7 @@ $('edDel').onclick = async e => {
 };
 
 // ---------- Entreno ----------
-let justId = null; // the set ticked last, so only it animates
+let just = null; // the set just ticked or unticked, so only it animates, and only once
 const blankSet = () => ({ kg: '', reps: '', entryId: null });
 function startWorkout(r, saved) {
   wo = saved || { id: uid(), routineId: r.id, name: r.name, date: today(), started: Date.now(),
@@ -494,10 +497,11 @@ function drawWorkout() {
       ${x.sets.map((s, si) => setRow(xi, si, s, prev[si] || prev.at(-1))).join('')}
       <div class="bar"><button type="button" class="ghost" data-add="${xi}">${tr('+ Añadir serie', '+ Add set')}</button><button type="button" class="ghost" data-rmset="${xi}">${tr('− Quitar serie', '− Remove set')}</button></div></div>`;
   }).join('');
+  just = null;
 }
 function setRow(xi, si, s, p) {
   const e = s.entryId && data.entries.find(x => x.id === s.entryId);
-  return `<div class="sets${s.entryId ? ' done' : ''}${s.entryId && s.entryId === justId ? ' just' : ''}" data-x="${xi}" data-s="${si}">
+  return `<div class="sets${s.entryId ? ' done' : ''}${s === just ? (s.entryId ? ' just' : ' undone') : ''}" data-x="${xi}" data-s="${si}">
     <span class="n">${si + 1}${e && isRecord(e, data.entries) ? '<span class="pr">PR</span>' : ''}</span>
     <input type="number" inputmode="decimal" step="0.5" min="0" data-f="kg" aria-label="Kg ${tr('serie', 'set')} ${si + 1}" value="${esc(s.kg)}" placeholder="${p ? esc(p.weight) : 'kg'}">
     <input type="number" inputmode="numeric" step="1" min="1" data-f="reps" aria-label="Reps ${tr('serie', 'set')} ${si + 1}" value="${esc(s.reps)}" placeholder="${p ? esc(p.reps) : 'reps'}">
@@ -528,7 +532,7 @@ $('woList').addEventListener('click', async e => {
   const b = e.target.closest('.ok'); if (!b) return;
   const r = b.closest('[data-x]'), x = wo.ex[r.dataset.x], s = x.sets[r.dataset.s];
   if (s.entryId) { // untick: remove the saved set
-    if (await safe(() => store.del('entries', s.entryId))) { s.entryId = null; keepWo(); drawWorkout(); }
+    if (await safe(() => store.del('entries', s.entryId))) { s.entryId = null; just = s; keepWo(); drawWorkout(); }
     return;
   }
   // Empty field = same as last time (the placeholder).
@@ -538,7 +542,7 @@ $('woList').addEventListener('click', async e => {
   s.kg = kg; s.reps = reps;
   const o = { id: uid(), exerciseId: x.exerciseId, workoutId: wo.id, date: wo.date, weight: kg, sets: 1, reps, t: Date.now() };
   if (await safe(() => store.put('entries', o))) {
-    s.entryId = o.id; justId = o.id; keepWo(); drawWorkout();
+    s.entryId = o.id; just = s; keepWo(); drawWorkout();
     say(isRecord(o, data.entries) ? tr(`¡Récord en ${exName(x.exerciseId)}! ${kg} kg × ${reps}`, `New record in ${exName(x.exerciseId)}! ${kg} kg × ${reps}`) : '');
   }
 });
