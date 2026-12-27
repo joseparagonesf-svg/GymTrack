@@ -89,6 +89,20 @@ li button{min-height:36px;min-width:44px;padding:0 10px;background:none;border-c
 .log>li{border:0}
 .log .ex{margin:2px 0;font-size:15px}
 .log .ex b{font-weight:600}
+#sum{width:min(420px,90vw)}
+#sum .stats{grid-template-columns:repeat(2,minmax(0,1fr));margin:14px 0 10px}
+#sum .stats div{background:var(--bg)}
+#sum .big{font-size:28px}
+#sum li{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:2px 10px;font-size:15px}
+#sum .df{display:block;font-weight:600;color:var(--ink)}
+#sum li>:nth-child(even){text-align:right}
+#sum li small{color:var(--mut);font-size:13px}
+.calh{display:flex;align-items:center;gap:6px;margin-bottom:8px}
+#cal{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:4px;text-align:center;font-size:15px}
+#cal span{display:grid;place-items:center;height:38px;border-radius:10px}
+#cal .h{height:24px;font-size:13px;font-weight:600;color:var(--mut)}
+#cal .on{background:var(--acc);color:var(--acc-ink);font-weight:700}
+#cal .now{box-shadow:inset 0 0 0 2px var(--ink)}
 dialog{border:0;border-radius:16px;background:var(--card);color:var(--ink);padding:20px;max-width:min(420px,90vw)}
 dialog::backdrop{background:#0008}
 .wo{padding:0;overflow:hidden}
@@ -267,7 +281,7 @@ section:not([hidden]){animation:rise .3s ease-out}
     <p id="acctEmail" style="white-space:normal"></p>
     <button type="button" id="out">Cerrar sesión</button>
   </div>
-  <p class="msg" style="text-align:center">GymTrack · versión 27-12 21:45</p>
+  <p class="msg" style="text-align:center">GymTrack · versión 27-12 22:00</p>
 </section>
 
 <!-- Perfil -->
@@ -279,6 +293,13 @@ section:not([hidden]){animation:rise .3s ease-out}
     <div class="addex"><input id="pUser" autocapitalize="none" spellcheck="false" maxlength="30"><button class="pri" type="submit">Guardar</button></div>
     <p class="msg" id="pMsg" style="white-space:normal">Para entrar en la app sigues usando el mismo usuario o email de siempre.</p>
   </form>
+  <div class="card">
+    <div class="calh"><h3 id="calTitle" style="flex:1"></h3>
+      <button type="button" class="mv" id="calPrev" aria-label="Mes anterior">‹</button>
+      <button type="button" class="mv" id="calNext" aria-label="Mes siguiente">›</button></div>
+    <div id="cal" role="img"></div>
+    <p id="streak" style="white-space:normal;margin:12px 0 0"></p>
+  </div>
   <h3 style="margin:18px 0 10px">Mis entrenos</h3>
   <ul class="log" id="logList"></ul>
 </section>
@@ -292,6 +313,13 @@ section:not([hidden]){animation:rise .3s ease-out}
   <h3 id="edWTitle" style="margin-bottom:12px"></h3>
   <form id="edWForm"><div id="edWList"></div>
     <div class="bar"><button class="pri" type="submit">Guardar</button><button type="button" id="edWNo">Cancelar</button></div></form>
+</dialog>
+<dialog id="sum" aria-labelledby="sumTitle">
+  <h3 id="sumTitle"></h3>
+  <div class="stats" id="sumStats"></div>
+  <p class="msg" id="sumNote" style="margin:0"></p>
+  <ul id="sumList"></ul>
+  <div class="bar"><button class="pri" type="button" id="sumOk" style="width:100%">Hecho</button></div>
 </dialog>
 <dialog id="ren" aria-labelledby="renTitle">
   <h3 id="renTitle" style="margin-bottom:10px">Cambiar nombre del ejercicio</h3>
@@ -330,7 +358,7 @@ const HTML_EN = {
   'Has cambiado los ejercicios o las series. Si dices que sí, la rutina queda como el entreno de hoy.': 'You changed the exercises or sets. If you say yes, the routine will match today’s workout.',
   'Sí, guardar': 'Yes, save', 'Amigos': 'Friends', 'Añadir amigo': 'Add friend', 'Añadir amigo por su usuario': "Add a friend by username", 'Usuario de tu amigo': "Friend's username",
   'Enviar': 'Send', 'Solicitudes recibidas': 'Requests received', 'Solicitudes enviadas': 'Requests sent', 'Mis amigos': 'My friends',
-  'Para tener amigos necesitas entrar con una cuenta.': 'You need to sign in to have friends.', '← Amigos': '← Friends', 'Su registro': 'Their log', 'Comparar': 'Compare', 'Comparación': 'Comparison', 'Seguir entrenando': 'Keep training', 'Ejercicios de la rutina': 'Routine exercises', 'Entrar': 'Sign in'
+  'Para tener amigos necesitas entrar con una cuenta.': 'You need to sign in to have friends.', '← Amigos': '← Friends', 'Su registro': 'Their log', 'Comparar': 'Compare', 'Comparación': 'Comparison', 'Seguir entrenando': 'Keep training', 'Ejercicios de la rutina': 'Routine exercises', 'Hecho': 'Done', 'Mes anterior': 'Previous month', 'Mes siguiente': 'Next month', 'Entrar': 'Sign in'
 };
 if (EN) {
   document.documentElement.lang = 'en';
@@ -694,8 +722,33 @@ async function finish(saveRoutine) {
   if (!ok) return;
   const upd = saveRoutine ? tr(' Rutina actualizada.', ' Routine updated.') : '';
   say(n ? tr(`Entreno guardado: ${n} ${n === 1 ? 'serie' : 'series'} en ${dur(Date.now() - wo.started)}.`, `Workout saved: ${n} ${n === 1 ? 'set' : 'sets'} in ${dur(Date.now() - wo.started)}.`) + upd : tr('Entreno sin series, no se guarda en el registro.', 'Workout had no sets, not logged.') + upd);
+  const id = wo.id;
   wo = null; keepWo(); go(n ? 'settings' : 'routines');
+  if (n) showSummary(id);
 }
+// Totals of the workout just finished, next to the last time the same routine was done.
+function showSummary(id) {
+  const w = data.workouts.find(x => x.id === id);
+  const last = data.workouts.filter(x => x.routine === w.routine && x.started < w.started).reduce((a, b) => a?.started > b.started ? a : b, null);
+  const sets = x => x ? data.entries.filter(e => e.workoutId === x.id).sort((a, b) => a.t - b.t) : [];
+  const mins = x => Math.floor((x.ended - x.started) / 60000), vol = METRICS.vol.day, num = v => (+v.toFixed(1)).toLocaleString(LOC);
+  const es = sets(w), old = sets(last), prs = es.filter(e => isRecord(e, data.entries));
+  const diff = (a, b, unit = '') => { const d = +(a - b).toFixed(1); return d ? `${d > 0 ? '+' : '−'}${num(Math.abs(d))}${unit}` : tr('igual', 'same'); };
+  const stat = (v, label, d) => `<div><b class="big">${v}</b><small>${label}</small>${last && d ? `<small class="df">${d}</small>` : ''}</div>`;
+  $('sumTitle').textContent = tr(`${w.name}: entreno terminado`, `${w.name}: workout done`);
+  $('sumStats').innerHTML = stat(dur(w.ended - w.started), tr('Duración', 'Duration'), last && diff(mins(w), mins(last), ' min'))
+    + stat(`${num(vol(es))} kg`, tr('Kilos totales', 'Total weight'), diff(vol(es), vol(old), ' kg'))
+    + stat(es.length, tr('Series', 'Sets'), diff(es.length, old.length)) + stat(prs.length, tr('Récords', 'Records'));
+  $('sumNote').textContent = last ? tr(`Las diferencias son con la última vez que la hiciste (${fmtDate(last.date)}).`, `Differences are from the last time you did it (${fmtDate(last.date)}).`)
+    : tr('Es la primera vez que registras esta rutina. La próxima vez verás aquí la comparación.', 'First time you log this routine. Next time you will see the comparison here.');
+  $('sumList').innerHTML = [...new Set(es.map(e => e.exerciseId))].map(x => {
+    const of = l => l.filter(e => e.exerciseId === x), rec = of(prs), before = of(old);
+    return `<li><b>${esc(exName(x))}</b><span>${num(vol(of(es)))} kg</span>
+      <small>${rec.length ? `<span class="pr" style="margin:0 6px 0 0">PR</span>${rec.map(e => `${num(e.weight)} kg × ${e.reps}`).join(', ')}` : ''}</small><small>${before.length ? diff(vol(of(es)), vol(before), ' kg') : last ? tr('nuevo', 'new') : ''}</small></li>`;
+  }).join('');
+  $('sum').showModal();
+}
+$('sumOk').onclick = () => $('sum').close();
 
 // ---------- Registro ----------
 const longDate = s => { const [y, m, d] = s.split('-'); const t = new Date(y, m - 1, d).toLocaleDateString(LOC, { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' }); return t[0].toUpperCase() + t.slice(1); };
@@ -708,8 +761,33 @@ function renderProfile() {
   const prs = data.entries.filter(e => isRecord(e, data.entries)).length;
   $('pStats').innerHTML = `<div><b class="big">${data.workouts.length}</b><small>${tr('Entrenos', 'Workouts')}</small></div>
     <div><b class="big">${data.entries.length}</b><small>${tr('Series', 'Sets')}</small></div><div><b class="big">${prs}</b><small>${tr('Récords', 'Records')}</small></div>`;
-  renderLog();
+  renderCal(); renderLog();
 }
+// Weeks run Monday to Sunday, numbered from the date alone so clock changes don't matter.
+const weekNo = s => { const [y, m, d] = s.split('-'); return Math.floor((Date.UTC(y, m - 1, d) / 864e5 + 3) / 7); };
+// Weeks in a row with a workout. This week still counts as open: not having trained yet doesn't break it.
+function streak(dates, now) {
+  const weeks = new Set(dates.map(weekNo)), cur = weekNo(now), done = weeks.has(cur);
+  let n = 0; for (let w = done ? cur : cur - 1; weeks.has(w); w--) n++;
+  return { n, done };
+}
+let calOff = 0; // months from the current one
+function renderCal() {
+  const now = today(), [y, m] = now.split('-').map(Number), first = new Date(y, m - 1 + calOff, 1);
+  const pre = `${first.getFullYear()}-${String(first.getMonth() + 1).padStart(2, '0')}-`, dates = data.workouts.map(w => w.date), on = new Set(dates);
+  const title = first.toLocaleDateString(LOC, { month: 'long', year: 'numeric' });
+  const days = Array.from({ length: new Date(first.getFullYear(), first.getMonth() + 1, 0).getDate() }, (_, i) => pre + String(i + 1).padStart(2, '0'));
+  $('calTitle').textContent = title[0].toUpperCase() + title.slice(1);
+  $('calNext').disabled = calOff >= 0;
+  $('cal').innerHTML = [...tr('LMXJVSD', 'MTWTFSS')].map(c => `<span class="h">${c}</span>`).join('') + '<span></span>'.repeat((first.getDay() + 6) % 7)
+    + days.map((d, i) => `<span class="${on.has(d) ? 'on' : ''}${d === now ? ' now' : ''}">${i + 1}</span>`).join('');
+  $('cal').setAttribute('aria-label', `${tr('Días entrenados en', 'Days trained in')} ${title}: ${days.filter(d => on.has(d)).map(d => +d.slice(8)).join(', ') || tr('ninguno', 'none')}`);
+  const { n, done } = streak(dates, now);
+  $('streak').innerHTML = n ? `<b style="color:var(--ink)">${tr('Racha', 'Streak')}: ${n} ${n === 1 ? tr('semana', 'week') : tr('semanas seguidas', 'weeks in a row')}.</b>${done ? '' : ` ${tr('Entrena antes de que acabe el domingo para no perderla.', 'Train by the end of Sunday to keep it.')}`}`
+    : tr('Entrena esta semana para empezar una racha.', 'Train this week to start a streak.');
+}
+$('calPrev').onclick = () => { calOff--; renderCal(); };
+$('calNext').onclick = () => { calOff++; renderCal(); };
 $('pEdit').addEventListener('submit', async e => {
   e.preventDefault();
   const u = $('pUser').value.trim().toLowerCase();
