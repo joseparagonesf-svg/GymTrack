@@ -32,6 +32,7 @@ nav button{padding:0 2px;font-size:14px}
 .legend span::before{content:'';display:inline-block;width:12px;height:12px;border-radius:50%;background:var(--c);margin-right:6px;vertical-align:-1px}
 #fVTabs li .w{flex:1}
 select{font:inherit;font-size:16px;min-height:44px;width:100%;padding:8px 12px;border-radius:10px;border:1px solid var(--line);background:var(--card);color:var(--ink)}
+@media(max-width:560px){.pick{grid-template-columns:minmax(0,1fr)!important}}
 .pick{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px;align-items:end;margin-top:14px}
 button,input{font:inherit;font-size:16px}
 button{min-height:44px;padding:0 16px;border-radius:22px;border:1px solid var(--line);background:var(--card);color:var(--ink);cursor:pointer;font-weight:600}
@@ -77,6 +78,9 @@ li button{min-height:36px;min-width:44px;padding:0 10px;background:none;border-c
 .pr{display:inline-block;background:var(--acc);color:var(--acc-ink);font-size:12px;font-weight:700;border-radius:8px;padding:0 6px;margin-left:6px;vertical-align:middle}
 .sets .pr{display:block;margin:2px auto 0;width:max-content;font-size:11px;padding:0 4px}
 #woTime{font-family:"Barlow Condensed",Barlow,sans-serif;font-size:22px;color:var(--mut);font-variant-numeric:tabular-nums}
+.note{margin-bottom:10px;min-height:40px;font-size:14px}
+#edW .sets{grid-template-columns:2.5em minmax(0,1fr) minmax(0,1fr)}
+#edW{width:min(420px,90vw)}
 .exh{display:flex;align-items:center;gap:6px;margin-bottom:10px}
 .mv{min-height:40px;width:40px;padding:0;font-size:18px}
 .mv:disabled{opacity:.3;cursor:default}
@@ -193,7 +197,7 @@ section:not([hidden]){animation:rise .3s ease-out}
 
 <!-- Progreso -->
 <section id="vProgress" hidden>
-  <div class="pick"><div><label for="exSel">Ejercicio</label><select id="exSel"></select></div><button class="ghost" type="button" id="exDel">Borrar ejercicio</button></div>
+  <div class="pick"><div><label for="exSel">Ejercicio</label><select id="exSel"></select></div><div class="bar" style="margin:0"><button type="button" id="exRen">Cambiar nombre</button><button class="ghost" type="button" id="exDel">Borrar ejercicio</button></div></div>
   <div id="work">
     <h2 id="exTitle"></h2>
     <div class="stats" id="stats"></div>
@@ -263,7 +267,7 @@ section:not([hidden]){animation:rise .3s ease-out}
     <p id="acctEmail" style="white-space:normal"></p>
     <button type="button" id="out">Cerrar sesión</button>
   </div>
-  <p class="msg" style="text-align:center">GymTrack · versión 27-12 21:20</p>
+  <p class="msg" style="text-align:center">GymTrack · versión 27-12 21:45</p>
 </section>
 
 <!-- Perfil -->
@@ -283,6 +287,17 @@ section:not([hidden]){animation:rise .3s ease-out}
   <h3 id="dlgText" style="margin-bottom:8px">¿Guardar los cambios en la rutina?</h3>
   <p class="msg">Has cambiado los ejercicios o las series. Si dices que sí, la rutina queda como el entreno de hoy.</p>
   <div class="bar"><button class="pri" type="button" id="dlgYes">Sí, guardar</button><button type="button" id="dlgNo">No</button><button class="ghost" type="button" id="dlgBack">Seguir entrenando</button></div>
+</dialog>
+<dialog id="edW" aria-labelledby="edWTitle">
+  <h3 id="edWTitle" style="margin-bottom:12px"></h3>
+  <form id="edWForm"><div id="edWList"></div>
+    <div class="bar"><button class="pri" type="submit">Guardar</button><button type="button" id="edWNo">Cancelar</button></div></form>
+</dialog>
+<dialog id="ren" aria-labelledby="renTitle">
+  <h3 id="renTitle" style="margin-bottom:10px">Cambiar nombre del ejercicio</h3>
+  <form id="renForm"><div><label for="renName">Nombre del ejercicio</label><input id="renName" maxlength="60" required></div>
+    <p class="msg" role="status" id="renMsg"></p>
+    <div class="bar"><button class="pri" type="submit" id="renOk">Guardar</button><button type="button" id="renNo">Cancelar</button></div></form>
 </dialog>
 </main>
 
@@ -305,7 +320,7 @@ const HTML_EN = {
   'Cancelar': 'Cancel', 'Borrar rutina': 'Delete routine', 'Tiempo de entreno': 'Workout time',
   'Pon los kilos y las repeticiones y pulsa ✓ en cada serie. Se guarda al momento.': 'Enter kg and reps and tap ✓ on each set. It saves right away.',
   'Añadir ejercicio al entreno': 'Add exercise to workout', 'Añadir ejercicio': 'Add exercise', 'Nombre del ejercicio': 'Exercise name', '+ Añadir': '+ Add',
-  'Terminar entreno': 'Finish workout', 'Registro de entrenos': 'Workout log', 'Ejercicio': 'Exercise', 'Borrar ejercicio': 'Delete exercise',
+  'Terminar entreno': 'Finish workout', 'Registro de entrenos': 'Workout log', 'Ejercicio': 'Exercise', 'Borrar ejercicio': 'Delete exercise', 'Cambiar nombre': 'Rename', 'Cambiar nombre del ejercicio': 'Rename exercise',
   'Qué mostrar en la gráfica': 'What the chart shows', 'Apuntar una serie suelta': 'Log a single set', 'Fecha': 'Date', 'Peso (kg)': 'Weight (kg)', 'Series': 'Sets',
   'Repeticiones': 'Reps', 'Guardar': 'Save', 'Historial': 'History', 'Aún no hay ejercicios. Crea una rutina para empezar.': 'No exercises yet. Create a routine to start.',
   'Configuración': 'Settings', 'Editar perfil': 'Edit profile', 'Tu nombre de usuario (el que ven tus amigos)': 'Your username (what friends see)',
@@ -337,41 +352,125 @@ const twice = (b, ask = tr('¿Seguro?', 'Sure?')) => {
   return false;
 };
 
-let data = { exercises: [], routines: [], workouts: [], entries: [] };
+const KINDS = ['exercises', 'routines', 'workouts', 'entries', 'notes'];
+const blank = () => ({ exercises: [], routines: [], workouts: [], entries: [], notes: null }); // notes: null = the notes table (notas.sql) is not there yet
+let data = blank();
+// One change: { kind, put: [rows] } or { kind, del: [ids] }. Deleting an exercise takes its sets and note with it, as the database does.
+function apply(d, op) {
+  const ids = new Set(op.del || op.put.map(o => o.id));
+  d[op.kind] = (d[op.kind] || []).filter(x => !ids.has(x.id)).concat(op.put || []);
+  if (op.kind === 'exercises' && op.del) { d.entries = d.entries.filter(e => !ids.has(e.exerciseId)); if (d.notes) d.notes = d.notes.filter(n => !ids.has(n.id)); }
+}
 let view = 'routines', sel = null, draft = null, wo = null, store;
 const exName = id => data.exercises.find(e => e.id === id)?.name ?? '¿?';
 
 // Local store: used when config.js is empty (data stays in this browser).
 const local = {
   name: tr('Solo en este dispositivo', 'Only on this device'),
-  load() { try { data = { ...data, ...JSON.parse(localStorage.getItem('gym.v1')) }; } catch {} render(); },
+  load() { try { data = { ...data, ...JSON.parse(localStorage.getItem('gym.v1')) }; } catch {} data.notes ??= []; render(); },
   save() { try { localStorage.setItem('gym.v1', JSON.stringify(data)); } catch {} },
-  async put(kind, o) { data[kind] = data[kind].filter(x => x.id !== o.id).concat(o); this.save(); },
-  async del(kind, id) { data[kind] = data[kind].filter(x => x.id !== id); this.save(); }
+  async put(kind, o) { apply(data, { kind, put: [].concat(o) }); this.save(); },
+  async del(kind, id) { apply(data, { kind, del: [].concat(id) }); this.save(); }
 };
 
 // Synced store: Supabase, each row private to the signed-in user (RLS in setup.sql).
 const cfg = window.GYM_CONFIG || {};
 const sb = cfg.url && cfg.key && window.supabase ? supabase.createClient(cfg.url, cfg.key) : null;
-const toRow = (k, o) => k !== 'entries' ? o : { id: o.id, exercise_id: o.exerciseId, workout_id: o.workoutId ?? null, date: o.date, weight: o.weight, sets: o.sets, reps: o.reps, t: o.t };
+const toRow = (k, o) => k === 'notes' ? { id: o.id, note: o.note } : k !== 'entries' ? o : { id: o.id, exercise_id: o.exerciseId, workout_id: o.workoutId ?? null, date: o.date, weight: o.weight, sets: o.sets, reps: o.reps, t: o.t };
 const fromRow = (k, r) => k === 'workouts' ? { ...r, started: +r.started, ended: +r.ended } : k !== 'entries' ? r : { id: r.id, exerciseId: r.exercise_id, workoutId: r.workout_id, date: r.date, weight: +r.weight, sets: r.sets, reps: r.reps, t: +r.t };
+// Supabase returns at most 1000 rows per request, so read page by page until everything is here.
+async function all(kind, filter) {
+  const out = [];
+  for (;;) {
+    const { data: rows, error, count, status } = await filter(sb.from(kind).select('*', { count: 'exact' }))
+      .order('id').range(out.length, out.length + 999).abortSignal(AbortSignal.timeout(20000));
+    if (error) throw Object.assign(new Error(error.message), { code: error.code, status });
+    for (const row of rows) out.push(fromRow(kind, row));
+    if (!rows.length || out.length >= count) return out;
+  }
+}
+// Every change is applied here at once and queued in this browser; the queue is uploaded in order when there is connection.
+const readQ = () => { try { return JSON.parse(localStorage.getItem('gym.q.' + me)) || []; } catch { return []; } };
+const writeQ = q => {
+  const k = 'gym.q.' + me, v = JSON.stringify(q);
+  try { localStorage.setItem(k, v); } catch { localStorage.removeItem('gym.data.' + me); localStorage.setItem(k, v); } // full: the copy can be downloaded again, the queue can't
+};
 const cloud = {
-  name: 'Sincronizado',
+  seq: 0, down: false, fail: '', loaded: false, flushing: null, timer: 0,
+  status() {
+    if (!me) return;
+    const n = readQ().length, left = n ? ` · ${n} ${n === 1 ? tr('cambio por subir', 'change to upload') : tr('cambios por subir', 'changes to upload')}` : '';
+    $('sync').textContent = (this.down || !navigator.onLine ? tr('Sin conexión', 'Offline') : this.fail ? tr('Error al sincronizar', 'Sync error')
+      : n ? tr('Subiendo', 'Uploading') : this.loaded ? tr('Sincronizado', 'Synced') : tr('Cargando…', 'Loading…')) + left;
+  },
+  keep() { // copy of everything, to open the app with no connection
+    const id = me;
+    clearTimeout(this.timer);
+    this.timer = setTimeout(() => { if (me === id) try { localStorage.setItem('gym.data.' + id, JSON.stringify(data)); } catch { localStorage.removeItem('gym.data.' + id); } }, 200);
+  },
+  open() { // what this browser remembers, plus what is still to be uploaded
+    let c = null; try { c = JSON.parse(localStorage.getItem('gym.data.' + me)); } catch {}
+    data = { ...blank(), ...c };
+    for (const op of readQ()) apply(data, op);
+    return !!c;
+  },
+  // Requests without a session would look like an empty account, so check it first.
+  async signedIn(id) { const { data: d } = await sb.auth.getSession(); return !!id && me === id && d.session?.user.id === id; },
+  problem(err) { // status 0 = the request never got an answer
+    this.down = !err.status;
+    const f = this.down ? '' : err.message;
+    if (f && f !== this.fail) { console.error(err); say(`${tr('Error al sincronizar', 'Sync error')}: ${f}`); }
+    this.fail = f;
+  },
   async load() {
-    const kinds = Object.keys(data);
-    const res = await Promise.all(kinds.map(k => sb.from(k).select('*').eq('user_id', me))); // friends' rows are readable too, so keep mine only
-    const bad = res.find(r => r.error);
-    if (bad) { $('sync').textContent = tr('Error al sincronizar', 'Sync error'); say(`${tr('Error al cargar tus datos', 'Error loading your data')}: ${bad.error.message}`); console.error(bad.error); return; }
-    kinds.forEach((k, i) => data[k] = res[i].data.map(r => fromRow(k, r)));
-    $('sync').textContent = tr('Sincronizado', 'Synced'); render();
+    const id = me;
+    await this.flush();
+    if (!navigator.onLine || !await this.signedIn(id)) { this.status(); return false; }
+    const seq = this.seq, next = blank();
+    try {
+      await Promise.all(KINDS.map(async k => {
+        try { next[k] = await all(k, q => q.eq('user_id', id)); } // friends' rows are readable too, so keep mine only
+        catch (err) { if (k !== 'notes' || !['PGRST205', '42P01'].includes(err.code)) throw err; }
+      }));
+    } catch (err) { if (me === id) { this.problem(err); this.status(); } return false; }
+    if (me !== id) return false;
+    if (seq !== this.seq) return this.load(); // something changed meanwhile: what we read is already old
+    for (const op of readQ()) apply(next, op);
+    data = next; this.loaded = true; this.down = false; if (!readQ().length) this.fail = '';
+    this.keep(); this.status(); render();
+    return true;
   },
-  async put(kind, o) {
-    const { error } = await sb.from(kind).upsert(toRow(kind, o)); if (error) throw error;
-    data[kind] = data[kind].filter(x => x.id !== o.id).concat(o);
+  push(op) { writeQ([...readQ(), { id: uid(), ...op }]); this.seq++; apply(data, op); this.keep(); this.status(); this.flush(); },
+  async put(kind, o) { this.push({ kind, put: [].concat(o) }); },
+  async del(kind, id) { this.push({ kind, del: [].concat(id) }); },
+  flush() {
+    return this.flushing ??= (navigator.locks ? navigator.locks.request('gym.flush', () => this.upload()) : this.upload()) // one tab at a time
+      .catch(err => console.error(err)).finally(() => { this.flushing = null; this.status(); });
   },
-  async del(kind, id) {
-    const { error } = await sb.from(kind).delete().eq('id', id); if (error) throw error;
-    data[kind] = data[kind].filter(x => x.id !== id);
+  send(kind, op) {
+    const t = sb.from(kind);
+    return (op.del ? t.delete().in('id', op.del) : t.upsert(op.put.map(o => toRow(kind, o)))).abortSignal(AbortSignal.timeout(20000));
+  },
+  async upload() {
+    const id = me;
+    if (!navigator.onLine || !readQ().length || !await this.signedIn(id)) return;
+    for (let op; (op = readQ()[0]);) {
+      let r = await this.send(op.kind, op);
+      if (r.error && op.put && (r.error.code === '23503' || (op.kind === 'notes' && r.error.code === '42501'))) {
+        // The exercise was deleted on another device: put it back rather than lose what was logged.
+        const ids = op.put.map(o => o.exerciseId || o.id), exs = data.exercises.filter(e => ids.includes(e.id));
+        if (exs.length && !(await this.send('exercises', { put: exs })).error) r = await this.send(op.kind, op);
+      }
+      if (me !== id) return;
+      if (r.error) {
+        // Data the database will never accept must not block everything behind it.
+        const never = /^2[23]/.test(r.error.code) || (op.kind === 'notes' && r.status >= 400 && r.status < 500 && r.status !== 401);
+        if (!never) { this.problem({ message: r.error.message, status: r.status }); return; }
+        console.error(r.error); say(`${tr('Un cambio no se pudo guardar', "One change couldn't be saved")}: ${r.error.message}`);
+      }
+      this.down = false; this.fail = '';
+      writeQ(readQ().filter(x => x.id !== op.id)); this.seq++; this.status();
+    }
   }
 };
 async function safe(fn) {
@@ -476,9 +575,15 @@ function tick() {
   $('woTime').textContent = (h ? `${h}:${String(m).padStart(2, '0')}` : m) + ':' + String(s % 60).padStart(2, '0');
 }
 const woTimer = setInterval(tick, 1000);
+const noteOf = id => data.notes?.find(n => n.id === id)?.note || '';
+const exIndex = new WeakMap(); // sets grouped by exercise, once per list, so long histories stay fast
+function ofExercise(all, id) {
+  if (!exIndex.has(all)) { const m = new Map(); for (const e of all) m.has(e.exerciseId) ? m.get(e.exerciseId).push(e) : m.set(e.exerciseId, [e]); exIndex.set(all, m); }
+  return exIndex.get(all).get(id) || [];
+}
 // A set is a record if nothing before it had as much weight with as many reps (e.g. 90×3 → 90×4), and there was something before.
 function isRecord(e, all) {
-  const prev = all.filter(p => p.exerciseId === e.exerciseId && p.t < e.t);
+  const prev = ofExercise(all, e.exerciseId).filter(p => p.t < e.t);
   return prev.length > 0 && !prev.some(p => p.weight >= e.weight && p.reps >= e.reps);
 }
 // Last time's sets for this exercise, shown as placeholders.
@@ -493,6 +598,7 @@ function drawWorkout() {
     return `<div class="card"><div class="exh"><h3 class="grow">${esc(exName(x.exerciseId))}</h3>
       <button type="button" class="mv" data-mv="${xi},-1" aria-label="${tr('Subir', 'Move up')}"${xi === 0 ? ' disabled' : ''}>↑</button>
       <button type="button" class="mv" data-mv="${xi},1" aria-label="${tr('Bajar', 'Move down')}"${xi === wo.ex.length - 1 ? ' disabled' : ''}>↓</button></div>
+      ${data.notes ? `<input class="note" data-note="${esc(x.exerciseId)}" maxlength="200" value="${esc(noteOf(x.exerciseId))}" aria-label="${tr('Nota de', 'Note for')} ${esc(exName(x.exerciseId))}" placeholder="${tr('Nota: altura del banco, agarre, molestias…', 'Note: bench height, grip, aches…')}">` : ''}
       <div class="sets"><span class="h">${tr('Serie', 'Set')}</span><span class="h">Kg</span><span class="h">Reps</span><span></span></div>
       ${x.sets.map((s, si) => setRow(xi, si, s, prev[si] || prev.at(-1))).join('')}
       <div class="bar"><button type="button" class="ghost" data-add="${xi}">${tr('+ Añadir serie', '+ Add set')}</button><button type="button" class="ghost" data-rmset="${xi}">${tr('− Quitar serie', '− Remove set')}</button></div></div>`;
@@ -511,6 +617,13 @@ $('woList').addEventListener('input', e => {
   const r = e.target.closest('[data-x]'); if (!r) return;
   wo.ex[r.dataset.x].sets[r.dataset.s][e.target.dataset.f] = e.target.value; keepWo();
 });
+$('woList').addEventListener('change', e => {
+  const id = e.target.dataset.note; if (!id) return;
+  const note = e.target.value.trim();
+  if (note !== noteOf(id)) safe(() => note ? store.put('notes', { id, note }) : store.del('notes', id));
+});
+// Locking the phone while typing a note: leave the field so it gets saved.
+addEventListener('visibilitychange', () => { const a = document.activeElement; if (document.visibilityState === 'hidden' && a?.dataset.note) a.blur(); });
 $('woList').addEventListener('click', async e => {
   const add = e.target.closest('[data-add]');
   if (add) { wo.ex[add.dataset.add].sets.push(blankSet()); keepWo(); drawWorkout(); return; }
@@ -537,7 +650,7 @@ $('woList').addEventListener('click', async e => {
   }
   // Empty field = same as last time (the placeholder).
   const [ki, ri] = r.querySelectorAll('input');
-  const kg = s.kg !== '' ? +s.kg : +ki.placeholder, reps = s.reps !== '' ? +s.reps : +ri.placeholder;
+  const kg = s.kg !== '' ? +s.kg : +ki.placeholder, reps = Math.round(s.reps !== '' ? +s.reps : +ri.placeholder);
   if (!(kg >= 0) || !(reps >= 1)) { say(tr('Pon los kilos y las repeticiones de esta serie.', 'Enter the kg and reps for this set.')); return; }
   s.kg = kg; s.reps = reps;
   const o = { id: uid(), exerciseId: x.exerciseId, workoutId: wo.id, date: wo.date, weight: kg, sets: 1, reps, t: Date.now() };
@@ -570,7 +683,7 @@ async function finish(saveRoutine) {
     // Sets with kg and reps typed in but no ✓ pressed still count: save them now.
     for (const x of wo.ex) for (const s of x.sets) {
       if (s.entryId || s.kg === '' || s.reps === '' || !(+s.kg >= 0) || !(+s.reps >= 1)) continue;
-      const o = { id: uid(), exerciseId: x.exerciseId, workoutId: wo.id, date: wo.date, weight: +s.kg, sets: 1, reps: +s.reps, t: Date.now() };
+      const o = { id: uid(), exerciseId: x.exerciseId, workoutId: wo.id, date: wo.date, weight: +s.kg, sets: 1, reps: Math.round(s.reps), t: Date.now() };
       await store.put('entries', o); s.entryId = o.id; keepWo();
     }
     n = wo.ex.reduce((a, x) => a + x.sets.filter(s => s.entryId).length, 0);
@@ -604,7 +717,7 @@ $('pEdit').addEventListener('submit', async e => {
   if (!/^[a-z0-9._-]{3,30}$/.test(u)) { $('pMsg').textContent = tr('De 3 a 30 letras, números, puntos o guiones, sin espacios.', '3 to 30 letters, numbers, dots or dashes, no spaces.'); return; }
   const r = myName ? await sb.from('profiles').update({ username: u }).eq('id', me) : await sb.from('profiles').insert({ id: me, username: u });
   if (r.error) { $('pMsg').textContent = r.error.code === '23505' ? tr(`El usuario «${u}» ya está cogido.`, `Username «${u}» is taken.`) : r.error.message; return; }
-  myName = u; $('pMsg').textContent = tr(`Guardado. Ahora tus amigos te encuentran como «${u}».`, `Saved. Friends now find you as «${u}».`); renderProfile();
+  myName = u; remember(); $('pMsg').textContent = tr(`Guardado. Ahora tus amigos te encuentran como «${u}».`, `Saved. Friends now find you as «${u}».`); renderProfile();
 });
 // My workouts plus my friends', newest first, each with its owner's username. Friends' part is fetched when the tab opens.
 let feed = null;
@@ -620,10 +733,10 @@ async function renderFeed() {
   await loadFriends();
   const ids = fr.list.map(f => f.id);
   if (!ids.length) { feed = null; refresh(el, logHtml(mix(null), false, feedWho)); return; }
-  const res = await Promise.all(['exercises', 'workouts', 'entries'].map(k => sb.from(k).select('*').in('user_id', ids)));
-  const bad = res.find(r => r.error); if (bad) { console.error(bad.error); return; }
-  feed = { exercises: res[0].data, workouts: res[1].data.map(r => fromRow('workouts', r)), entries: res[2].data.map(r => fromRow('entries', r)),
-    names: Object.fromEntries(fr.list.map(f => [f.id, f.name])) };
+  try {
+    const [exercises, workouts, entries] = await Promise.all(['exercises', 'workouts', 'entries'].map(k => all(k, q => q.in('user_id', ids))));
+    feed = { exercises, workouts, entries, names: Object.fromEntries(fr.list.map(f => [f.id, f.name])) };
+  } catch (err) { console.error(err); return; }
   if (view === 'feed') refresh(el, logHtml(mix(feed), false, feedWho));
 }
 const show1 = (el, html) => el.innerHTML ? refresh(el, html) : (el.innerHTML = html);
@@ -637,7 +750,7 @@ function refresh(el, html) {
 $('feedList').addEventListener('click', e => {
   const o = e.target.closest('[data-open]');
   if (o) { const li = o.parentElement, open = li.classList.toggle('open'); o.setAttribute('aria-expanded', open); return; }
-  delWorkout(e.target.closest('[data-wdel]'));
+  editWorkout(e.target.closest('[data-wedit]')); delWorkout(e.target.closest('[data-wdel]'));
 });
 // d is my data or a friend's; a friend's log is read only.
 function logHtml(d, mine, who) {
@@ -657,7 +770,7 @@ function logHtml(d, mine, who) {
       <div class="fold"><div>
         ${byEx.map(id => `<div class="exb"><h4>${esc(exName(id))}</h4><ol>${es.filter(e => e.exerciseId === id).map((e, k) =>
           `<li><span>${tr('Serie', 'Set')} ${k + 1}</span><span><b>${esc(e.weight)} kg</b> × ${esc(e.reps)}${isRecord(e, d.entries) ? '<span class="pr">PR</span>' : ''}</span></li>`).join('')}</ol></div>`).join('')}
-        ${mine || w.mine ? `<div class="bar"><span class="grow"></span><button class="ghost" type="button" data-wdel="${esc(w.id)}">${tr('Borrar entreno', 'Delete workout')}</button></div>` : ''}
+        ${mine || w.mine ? `<div class="bar"><button type="button" data-wedit="${esc(w.id)}">${tr('Corregir pesos', 'Fix weights')}</button><span class="grow"></span><button class="ghost" type="button" data-wdel="${esc(w.id)}">${tr('Borrar entreno', 'Delete workout')}</button></div>` : ''}
       </div></div>
     </li>`;
   }).join('') : `<li class="empty">${mine ? tr('Aún no hay entrenos. Empieza una rutina y al terminar aparecerá aquí.', 'No workouts yet. Start a routine and it will show up here when you finish.') : who ? tr('Aún no hay entrenos tuyos ni de tus amigos. Empieza una rutina y aparecerá aquí.', 'No workouts from you or your friends yet. Start a routine and it will show up here.') : tr('Todavía no tiene entrenos.', 'No workouts yet.')}</li>`;
@@ -670,17 +783,43 @@ $('logList').addEventListener('click', async e => {
     o.setAttribute('aria-expanded', open); open ? openLogs.add(o.dataset.open) : openLogs.delete(o.dataset.open);
     return;
   }
-  delWorkout(e.target.closest('[data-wdel]'));
+  editWorkout(e.target.closest('[data-wedit]')); delWorkout(e.target.closest('[data-wdel]'));
 });
 async function delWorkout(b) {
   if (!b || !twice(b, tr('¿Seguro? Pulsa otra vez', 'Sure? Tap again'))) return;
   const id = b.dataset.wdel;
   const ok = await safe(async () => {
-    for (const en of data.entries.filter(en => en.workoutId === id)) await store.del('entries', en.id);
+    const ids = data.entries.filter(en => en.workoutId === id).map(en => en.id);
+    if (ids.length) await store.del('entries', ids);
     await store.del('workouts', id);
   });
   if (ok) { say(tr('Entreno borrado.', 'Workout deleted.')); render(); }
 }
+
+// Fix the kg and reps of a finished workout, in a dialog so a background reload never wipes what's being typed.
+function editWorkout(b) {
+  if (!b) return;
+  const w = data.workouts.find(x => x.id === b.dataset.wedit); if (!w) return;
+  const es = data.entries.filter(e => e.workoutId === w.id).sort((a, b) => a.t - b.t);
+  $('edWTitle').textContent = `${w.name} · ${fmtDate(w.date)}`;
+  $('edWList').innerHTML = [...new Set(es.map(e => e.exerciseId))].map(id => `<div class="exb"><h4>${esc(exName(id))}</h4>
+    <div class="sets"><span class="h">${tr('Serie', 'Set')}</span><span class="h">Kg</span><span class="h">Reps</span></div>
+    ${es.filter(e => e.exerciseId === id).map((e, k) => `<div class="sets" data-e="${esc(e.id)}"><span class="n">${k + 1}</span>
+      <input type="number" inputmode="decimal" step="any" min="0" required value="${esc(e.weight)}" aria-label="${esc(exName(id))}, kg ${tr('serie', 'set')} ${k + 1}">
+      <input type="number" inputmode="numeric" step="1" min="1" required value="${esc(e.reps)}" aria-label="${esc(exName(id))}, reps ${tr('serie', 'set')} ${k + 1}"></div>`).join('')}</div>`).join('');
+  $('edW').showModal();
+}
+$('edWNo').onclick = () => $('edW').close();
+$('edWForm').addEventListener('submit', async e => {
+  e.preventDefault();
+  const changed = [...$('edWList').querySelectorAll('[data-e]')].flatMap(row => {
+    const old = data.entries.find(x => x.id === row.dataset.e), [weight, reps] = [...row.querySelectorAll('input')].map(i => +i.value);
+    return old && (old.weight !== weight || old.reps !== reps) ? [{ ...old, weight, reps }] : [];
+  });
+  if (changed.length && !await safe(() => store.put('entries', changed))) return;
+  $('edW').close();
+  if (changed.length) { say(tr('Entreno corregido.', 'Workout updated.')); render(); }
+});
 
 // ---------- Amigos ----------
 // Friends see each other's exercises, workouts and sets (read only); the database rules in amigos.sql enforce it.
@@ -697,7 +836,8 @@ async function ensureProfile(name) {
 }
 async function loadFriends() {
   if (!sb || !me) return;
-  const { data: rows, error } = await sb.from('friendships').select('*');
+  const { data: rows, error, status } = await sb.from('friendships').select('*');
+  if (error && !status) return fsay(tr('Sin conexión: no se pueden cargar los amigos.', "Offline: friends can't be loaded."));
   if (error) { fsay(tr('Falta activar los amigos en Supabase: ejecuta el archivo amigos.sql.', 'Friends are not set up in Supabase yet: run amigos.sql.')); console.error(error); return; }
   const ids = [...new Set(rows.map(r => r.requester === me ? r.addressee : r.requester))];
   const { data: ps } = ids.length ? await sb.from('profiles').select('id,username').in('id', ids) : { data: [] };
@@ -749,9 +889,11 @@ async function openFriend(f, tab) {
   friend = f; fTab = tab; fData = null; fSel = null;
   $('fTitle').textContent = f.name; $('fBody').innerHTML = `<p class="empty">${tr('Cargando…', 'Loading…')}</p>`;
   go('friend');
-  const res = await Promise.all(['exercises', 'workouts', 'entries'].map(k => sb.from(k).select('*').eq('user_id', f.id)));
-  const bad = res.find(r => r.error); if (bad) { $('fBody').innerHTML = `<p class="empty">${esc(bad.error.message)}</p>`; return; }
-  fData = { exercises: res[0].data, workouts: res[1].data.map(r => fromRow('workouts', r)), entries: res[2].data.map(r => fromRow('entries', r)) };
+  try {
+    const [exercises, workouts, entries] = await Promise.all(['exercises', 'workouts', 'entries'].map(k => all(k, q => q.eq('user_id', f.id))));
+    if (friend !== f) return;
+    fData = { exercises, workouts, entries };
+  } catch (err) { if (friend === f) $('fBody').innerHTML = `<p class="empty">${esc(err.status ? err.message : tr('Necesitas conexión para ver esto.', 'You need a connection to see this.'))}</p>`; return; }
   renderFriend();
 }
 function renderFriend() {
@@ -812,7 +954,7 @@ function renderProgress() {
   const ex = [...data.exercises].sort((a, b) => a.name.localeCompare(b.name, 'es'));
   if (!ex.find(e => e.id === sel)) sel = ex[0]?.id ?? null;
   $('exSel').innerHTML = ex.map(e => `<option value="${esc(e.id)}"${e.id === sel ? ' selected' : ''}>${esc(e.name)}</option>`).join('');
-  $('exDel').hidden = !sel;
+  $('exDel').hidden = $('exRen').hidden = !sel;
   $('work').hidden = !sel; $('noEx').hidden = !!sel;
   if (!sel) return;
   $('exTitle').textContent = exName(sel);
@@ -904,11 +1046,41 @@ $('exDel').onclick = async e => {
   const ok = await safe(async () => {
     for (const r of data.routines.filter(r => r.items.some(i => i.exerciseId === id)))
       await store.put('routines', { ...r, items: r.items.filter(i => i.exerciseId !== id) });
-    for (const en of data.entries.filter(en => en.exerciseId === id)) await store.del('entries', en.id);
     await store.del('exercises', id);
   });
   if (ok) { say(tr(`Ejercicio «${name}» borrado.`, `Exercise «${name}» deleted.`)); render(); }
 };
+// Rename an exercise. If the new name is already another exercise, offer to join both histories into that one.
+let twin = null;
+const renReset = () => { twin = null; $('renMsg').textContent = ''; $('renOk').textContent = tr('Guardar', 'Save'); };
+$('exRen').onclick = () => { renReset(); $('renName').value = exName(sel); $('ren').showModal(); $('renName').select(); };
+$('renNo').onclick = () => $('ren').close();
+$('renName').addEventListener('input', renReset);
+$('renForm').addEventListener('submit', async e => {
+  e.preventDefault();
+  const id = sel, name = $('renName').value.trim(), ex = data.exercises.find(x => x.id === id); if (!name || !ex) return;
+  const other = data.exercises.find(x => x.id !== id && x.name.toLowerCase() === name.toLowerCase());
+  if (other && twin !== other.id) {
+    twin = other.id; $('renOk').textContent = tr('Juntar', 'Join');
+    $('renMsg').textContent = tr(`Ya tienes «${other.name}». Si los juntas, sus series pasan a ser un solo historial. No se puede deshacer.`, `You already have «${other.name}». Joining them makes one single history. This can't be undone.`);
+    return;
+  }
+  const ok = await safe(async () => {
+    if (!other) return store.put('exercises', { ...ex, name });
+    const moved = data.entries.filter(x => x.exerciseId === id).map(x => ({ ...x, exerciseId: other.id }));
+    if (moved.length) await store.put('entries', moved);
+    const rs = data.routines.filter(r => r.items.some(i => i.exerciseId === id)).map(r => ({ ...r, items: r.items.map(i => i.exerciseId === id ? { ...i, exerciseId: other.id } : i) }));
+    if (rs.length) await store.put('routines', rs);
+    if (noteOf(id)) await store.put('notes', { id: other.id, note: [noteOf(other.id), noteOf(id)].filter(Boolean).join(' · ') });
+    if (wo) { for (const x of wo.ex) if (x.exerciseId === id) x.exerciseId = other.id; keepWo(); }
+    await store.del('exercises', id); // last, once nothing points to it
+    sel = other.id;
+  });
+  if (!ok) return;
+  $('ren').close(); say(other ? tr(`Historiales juntados en «${other.name}».`, `Histories joined in «${other.name}».`) : tr('Nombre cambiado.', 'Renamed.'));
+  if (wo) drawWorkout();
+  render();
+});
 $('entry').addEventListener('submit', async e => {
   e.preventDefault();
   const o = { id: uid(), exerciseId: sel, date: $('fDate').value, weight: +$('fW').value, sets: +$('fS').value, reps: +$('fR').value, t: Date.now() };
@@ -955,22 +1127,46 @@ function resume() { // reopen a workout left open today (e.g. after closing the 
   let s = null; try { s = JSON.parse(localStorage.getItem('gym.wo')); } catch {}
   if (s?.started && !wo) startWorkout(null, s);
 }
-if (!sb) { store = local; local.load(); $('sync').textContent = local.name; show(true); resume(); }
+if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(err => console.error(err)); // opens the app with no connection
+let who = '';
+const remember = () => { try { localStorage.setItem('gym.me', JSON.stringify({ id: me, who, name: myName })); } catch {} };
+function enter(id, user, name = '') {
+  who = user; show(true); $('acctEmail').textContent = tr(`Has entrado como ${who}`, `Signed in as ${who}`);
+  if (me === id) return;
+  me = id; myName = name; cloud.loaded = false;
+  const had = cloud.open(); cloud.status(); render();
+  if (had) resume();
+}
+let named = false;
+async function sync() {
+  const id = me; if (!id || !await cloud.load()) return;
+  resume();
+  if (!named && await ensureProfile(who.split('@')[0]) && me === id) { named = true; remember(); loadFriends(); render(); }
+}
+if (!sb && cfg.url && cfg.key) $('sync').textContent = tr('No se pudo cargar la app. Revisa la conexión y vuelve a abrirla.', "The app couldn't load. Check your connection and open it again.");
+else if (!sb) { store = local; local.load(); $('sync').textContent = local.name; show(true); resume(); }
 else {
   store = cloud;
+  let saved = null; try { saved = JSON.parse(localStorage.getItem('gym.me')); } catch {}
+  const hasToken = () => Object.keys(localStorage).some(k => /^sb-.+-auth-token$/.test(k));
+  if (saved?.id && hasToken()) enter(saved.id, saved.who, saved.name); // straight in with the saved copy, without waiting for the network
   sb.auth.onAuthStateChange((ev, session) => {
-    show(!!session);
-    const who = (session?.user?.email || '').replace('@' + USER_DOMAIN, '');
-    $('acctEmail').textContent = session ? tr(`Has entrado como ${who}`, `Signed in as ${who}`) : '';
-    me = session?.user?.id || null;
-    if (!session) { data = { exercises: [], routines: [], workouts: [], entries: [] }; fr = { list: [], incoming: [], outgoing: [] }; myName = ''; feed = null; render(); }
-    if (session && (ev === 'INITIAL_SESSION' || ev === 'SIGNED_IN')) {
-      $('sync').textContent = tr('Cargando…', 'Loading…'); cloud.load().then(resume);
-      ensureProfile(who.split('@')[0]).then(ok => { if (ok) loadFriends(); render(); });
+    // Offline with an expired session there is no session yet, but the user has not signed out.
+    if (!session && ev === 'INITIAL_SESSION' && me && hasToken()) return cloud.status();
+    if (!session) {
+      show(false); $('acctEmail').textContent = ''; $('sync').textContent = '';
+      try { localStorage.removeItem('gym.me'); localStorage.removeItem('gym.data.' + me); } catch {} // the upload queue stays for the next sign-in
+      me = null; named = false; data = blank(); fr = { list: [], incoming: [], outgoing: [] }; myName = ''; feed = null; render(); return;
     }
+    if (me !== session.user.id) named = false;
+    enter(session.user.id, (session.user.email || '').replace('@' + USER_DOMAIN, '')); remember();
+    if (ev === 'INITIAL_SESSION' || ev === 'SIGNED_IN' || !cloud.loaded) sync();
   });
-  // Pick up changes made on the other device when coming back to the app.
-  addEventListener('visibilitychange', () => document.visibilityState === 'visible' && !$('app').hidden && cloud.load());
+  // Pick up changes made on the other device when coming back to the app, and upload what is waiting.
+  addEventListener('visibilitychange', () => document.visibilityState === 'visible' && !$('app').hidden && sync());
+  addEventListener('online', sync);
+  addEventListener('offline', () => cloud.status());
+  setInterval(() => { if (me && (readQ().length || cloud.down)) sync(); }, 30000);
   $('auth').addEventListener('submit', async e => {
     e.preventDefault();
     // A username becomes a made-up address on a domain that never gets mail; a real email still works as before.
@@ -990,7 +1186,14 @@ else {
     $('aEye').textContent = show ? tr('Ocultar', 'Hide') : tr('Mostrar', 'Show');
     $('aEye').setAttribute('aria-pressed', show);
   };
-  $('out').onclick = () => { go('routines'); sb.auth.signOut(); };
+  $('out').onclick = async e => {
+    const b = e.currentTarget;
+    await cloud.flush();
+    const n = readQ().length;
+    if (n && !twice(b, tr(`Quedan ${n} sin subir. ¿Salir?`, `${n} not uploaded. Sign out?`))) return;
+    const { error } = await sb.auth.signOut();
+    if (error) say(tr('Para cerrar sesión necesitas conexión.', 'You need a connection to sign out.')); else go('routines');
+  };
 }
 }
 </script>
