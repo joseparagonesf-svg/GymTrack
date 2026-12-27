@@ -1,6 +1,6 @@
 # GymTrack
 
-App para apuntar los pesos del gimnasio. Creas rutinas (ejercicios + número de series), pulsas «Empezar» en el gym y solo rellenas kilos y repeticiones; puedes añadir ejercicios y series sobre la marcha, hay cronómetro y avisa de récords. «Registro» guarda cada entreno con fecha, duración y series; «Progreso» muestra la gráfica de cada ejercicio. Sin cobertura sigue funcionando: guarda los cambios en el dispositivo y los sube cuando vuelve la conexión. Funciona en el móvil y en el ordenador; los datos se guardan en Supabase y se ven en los dos.
+App para apuntar los pesos del gimnasio. Creas rutinas (ejercicios + número de series), pulsas «Empezar» en el gym y solo rellenas kilos y repeticiones; puedes añadir ejercicios y series sobre la marcha, hay cronómetro y avisa de récords. Al terminar ves un resumen comparado con la última vez que hiciste esa rutina. «Perfil» tiene un calendario con los días entrenados y tu racha de semanas. «Registro» guarda cada entreno con fecha, duración y series; «Progreso» muestra la gráfica de cada ejercicio. Sin cobertura sigue funcionando: guarda los cambios en el dispositivo y los sube cuando vuelve la conexión. Funciona en el móvil y en el ordenador; los datos se guardan en Supabase y se ven en los dos.
 
 ## Archivos
 - `index.html`: la app.
