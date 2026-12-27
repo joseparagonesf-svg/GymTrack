@@ -255,20 +255,12 @@ section:not([hidden]){animation:rise .3s ease-out}
     <p style="white-space:normal">Descarga todos tus datos en un archivo .xlsx con tres hojas: series, entrenos y rutinas.</p>
     <button class="pri" type="button" id="xls">Descargar Excel</button>
   </div>
-  <form class="card" id="gsForm">
-    <h3>Google Sheets</h3>
-    <p style="white-space:normal">Cada serie que marques con ✓ se apunta sola en tu hoja de Google.</p>
-    <p><a href="google-sheets.txt" target="_blank" rel="noopener">Código para pegar en la hoja</a></p>
-    <label for="gsUrl">Dirección de la aplicación web</label>
-    <div class="addex"><input id="gsUrl" type="url" autocomplete="off" placeholder="https://script.google.com/macros/s/…/exec"><button class="pri" type="submit">Conectar</button></div>
-    <p class="msg" id="gsMsg" role="status" style="white-space:normal"></p>
-  </form>
   <div class="card" id="acct" hidden>
     <h3>Cuenta</h3>
     <p id="acctEmail" style="white-space:normal"></p>
     <button type="button" id="out">Cerrar sesión</button>
   </div>
-  <p class="msg" style="text-align:center">GymTrack · versión 27-12 21:30</p>
+  <p class="msg" style="text-align:center">GymTrack · versión 18-12 23:10</p>
 </section>
 
 <!-- Perfil -->
@@ -316,8 +308,6 @@ const HTML_EN = {
   'Configuración': 'Settings', 'Editar perfil': 'Edit profile', 'Tu nombre de usuario (el que ven tus amigos)': 'Your username (what friends see)',
   'Para entrar en la app sigues usando el mismo usuario o email de siempre.': 'You still sign in with your usual username or email.', 'Perfil': 'Profile', 'Mis entrenos': 'My workouts', 'Registro': 'Log', 'Idioma': 'Language', 'Exportar a Excel': 'Export to Excel',
   'Descarga todos tus datos en un archivo .xlsx con tres hojas: series, entrenos y rutinas.': 'Download all your data as an .xlsx file with three sheets: sets, workouts and routines.',
-  'Cada serie que marques con ✓ se apunta sola en tu hoja de Google.': 'Every set you tick with ✓ is added to your Google sheet.',
-  'Código para pegar en la hoja': 'Code to paste into the sheet', 'Dirección de la aplicación web': 'Web app address', 'Conectar': 'Connect',
   'Descargar Excel': 'Download Excel', 'Cuenta': 'Account', 'Cerrar sesión': 'Sign out', '¿Guardar los cambios en la rutina?': 'Save the changes to the routine?',
   'Has cambiado los ejercicios o las series. Si dices que sí, la rutina queda como el entreno de hoy.': 'You changed the exercises or sets. If you say yes, the routine will match today’s workout.',
   'Sí, guardar': 'Yes, save', 'Amigos': 'Friends', 'Añadir amigo': 'Add friend', 'Añadir amigo por su usuario': "Add a friend by username", 'Usuario de tu amigo': "Friend's username",
@@ -381,58 +371,6 @@ const cloud = {
     data[kind] = data[kind].filter(x => x.id !== id);
   }
 };
-// ---------- Google Sheets ----------
-// Changes wait in a per-account queue on this device until the sheet confirms them, so a gym without signal loses nothing.
-let sheetUrl = '', sending = false;
-const qKey = () => `gym.sheet.${me || 'local'}`;
-const getQ = () => { try { return JSON.parse(localStorage.getItem(qKey())) || []; } catch { return []; } };
-const setQ = q => { try { localStorage.setItem(qKey(), JSON.stringify(q)); } catch {} };
-const isSheetUrl = u => /^https:\/\/script\.google\.com\/(a\/)?macros\/[^?#]+\/exec$/.test(u);
-async function postSheet(url, ops) { // a plain-text body: Apps Script can't answer a CORS preflight
-  const res = await fetch(url, { method: 'POST', body: JSON.stringify(ops) });
-  if (!res.ok || (await res.text()).trim() !== 'ok') throw new Error('sheet');
-}
-function sheetState(failed) {
-  const n = getQ().length;
-  $('gsMsg').textContent = !sheetUrl ? '' : failed && n ? tr(`No se pudo enviar a la hoja. Series pendientes: ${n}. Se reintenta solo.`, `Couldn't reach the sheet. Pending sets: ${n}. It retries by itself.`)
-    : tr('Conectada. Para desconectarla, borra la dirección y pulsa Conectar.', 'Connected. To disconnect, clear the address and tap Connect.');
-}
-async function flushSheet() {
-  if (sending || !sheetUrl) return;
-  sending = true;
-  const key = qKey();
-  let failed = false;
-  try {
-    for (let q; key === qKey() && sheetUrl && (q = getQ()).length;) { await postSheet(sheetUrl, q); if (key === qKey()) setQ(getQ().slice(q.length)); }
-  } catch (err) { console.error(err); failed = true; }
-  sending = false; sheetState(failed);
-}
-function toSheet(id, e) { // no e: the set was removed
-  if (!sheetUrl) return;
-  const row = e && [e.date, hm(e.t), (wo?.id === e.workoutId && wo?.name) || tr('Serie suelta', 'Single set'), exName(e.exerciseId), e.weight, e.reps, e.sets, isRecord(e, data.entries) ? tr('Sí', 'Yes') : ''];
-  setQ(getQ().concat(row ? { id, row } : { id })); flushSheet();
-}
-const withSheet = s => ({ ...s,
-  async put(kind, o) { await s.put(kind, o); if (kind === 'entries') toSheet(o.id, o); },
-  async del(kind, id) { await s.del(kind, id); if (kind === 'entries') toSheet(id); }
-});
-function useSheet(url) { sheetUrl = isSheetUrl(url || '') ? url : ''; if (document.activeElement !== $('gsUrl')) $('gsUrl').value = sheetUrl; sheetState(); flushSheet(); }
-$('gsForm').addEventListener('submit', async e => {
-  e.preventDefault();
-  const url = $('gsUrl').value.trim(), out = t => { $('gsMsg').textContent = t; };
-  if (url && !isSheetUrl(url)) return out(tr('Esa dirección no es la de la aplicación web: empieza por https://script.google.com y acaba en /exec.', 'That is not the web app address: it starts with https://script.google.com and ends in /exec.'));
-  out(tr('Conectando…', 'Connecting…'));
-  try { if (url) await postSheet(url, []); }
-  catch (err) { console.error(err); return out(tr('La hoja no responde. Revisa que el acceso de la aplicación web sea para cualquier usuario.', 'The sheet did not answer. Check that anyone can access the web app.')); }
-  // Kept in the account (not in config.js, which is public) so phone and computer share it.
-  if (sb) { const { error } = await sb.auth.updateUser({ data: { sheet: url } }); if (error) return out(error.message); }
-  else try { localStorage.setItem('gym.sheetUrl', url); } catch {}
-  if (!url) setQ([]);
-  useSheet(url);
-  if (!url) out(tr('Hoja desconectada.', 'Sheet disconnected.'));
-});
-addEventListener('online', flushSheet);
-
 async function safe(fn) {
   try { await fn(); return true; } catch (err) { console.error(err); say(tr(`No se pudo guardar (${err?.message || err}). Revisa la conexión e inténtalo otra vez.`, `Couldn't save (${err?.message || err}). Check your connection and try again.`)); return false; }
 }
@@ -1013,24 +951,22 @@ function resume() { // reopen a workout left open today (e.g. after closing the 
   let s = null; try { s = JSON.parse(localStorage.getItem('gym.wo')); } catch {}
   if (s?.started && !wo) startWorkout(null, s);
 }
-if (!sb) { store = withSheet(local); local.load(); useSheet(localStorage.getItem('gym.sheetUrl')); $('sync').textContent = local.name; show(true); resume(); }
+if (!sb) { store = local; local.load(); $('sync').textContent = local.name; show(true); resume(); }
 else {
-  store = withSheet(cloud);
+  store = cloud;
   sb.auth.onAuthStateChange((ev, session) => {
     show(!!session);
     const who = (session?.user?.email || '').replace('@' + USER_DOMAIN, '');
     $('acctEmail').textContent = session ? tr(`Has entrado como ${who}`, `Signed in as ${who}`) : '';
     me = session?.user?.id || null;
-    if (!session) { useSheet(''); data = { exercises: [], routines: [], workouts: [], entries: [] }; fr = { list: [], incoming: [], outgoing: [] }; myName = ''; feed = null; render(); }
+    if (!session) { data = { exercises: [], routines: [], workouts: [], entries: [] }; fr = { list: [], incoming: [], outgoing: [] }; myName = ''; feed = null; render(); }
     if (session && (ev === 'INITIAL_SESSION' || ev === 'SIGNED_IN')) {
       $('sync').textContent = tr('Cargando…', 'Loading…'); cloud.load().then(resume);
-      useSheet(session.user.user_metadata?.sheet);
-      sb.auth.getUser().then(({ data: d }) => { if (d?.user && d.user.id === me) useSheet(d.user.user_metadata?.sheet); }); // connected from another device
       ensureProfile(who.split('@')[0]).then(ok => { if (ok) loadFriends(); render(); });
     }
   });
   // Pick up changes made on the other device when coming back to the app.
-  addEventListener('visibilitychange', () => document.visibilityState === 'visible' && !$('app').hidden && (cloud.load(), flushSheet()));
+  addEventListener('visibilitychange', () => document.visibilityState === 'visible' && !$('app').hidden && cloud.load());
   $('auth').addEventListener('submit', async e => {
     e.preventDefault();
     // A username becomes a made-up address on a domain that never gets mail; a real email still works as before.
