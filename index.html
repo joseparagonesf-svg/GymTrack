@@ -251,16 +251,18 @@ section:not([hidden]){animation:rise .3s ease-out}
     <select id="langSel"><option value="es">Español</option><option value="en">English</option></select>
   </div>
   <div class="card">
-    <h3>Exportar a Excel</h3>
-    <p style="white-space:normal">Descarga todos tus datos en un archivo .xlsx con tres hojas: series, entrenos y rutinas.</p>
-    <button class="pri" type="button" id="xls">Descargar Excel</button>
+    <h3>Exportar a hoja de cálculo</h3>
+    <p style="white-space:normal">Google Sheets: copia todas tus series y abre una hoja nueva; solo tienes que pegar.</p>
+    <button class="pri" type="button" id="gsheet">Abrir en Google Sheets</button>
+    <p style="white-space:normal;margin-top:16px">Excel: descarga un archivo .xlsx con tres hojas: series, entrenos y rutinas.</p>
+    <button type="button" id="xls">Descargar Excel</button>
   </div>
   <div class="card" id="acct" hidden>
     <h3>Cuenta</h3>
     <p id="acctEmail" style="white-space:normal"></p>
     <button type="button" id="out">Cerrar sesión</button>
   </div>
-  <p class="msg" style="text-align:center">GymTrack · versión 18-12 23:10</p>
+  <p class="msg" style="text-align:center">GymTrack · versión 27-12 21:20</p>
 </section>
 
 <!-- Perfil -->
@@ -306,8 +308,9 @@ const HTML_EN = {
   'Qué mostrar en la gráfica': 'What the chart shows', 'Apuntar una serie suelta': 'Log a single set', 'Fecha': 'Date', 'Peso (kg)': 'Weight (kg)', 'Series': 'Sets',
   'Repeticiones': 'Reps', 'Guardar': 'Save', 'Historial': 'History', 'Aún no hay ejercicios. Crea una rutina para empezar.': 'No exercises yet. Create a routine to start.',
   'Configuración': 'Settings', 'Editar perfil': 'Edit profile', 'Tu nombre de usuario (el que ven tus amigos)': 'Your username (what friends see)',
-  'Para entrar en la app sigues usando el mismo usuario o email de siempre.': 'You still sign in with your usual username or email.', 'Perfil': 'Profile', 'Mis entrenos': 'My workouts', 'Registro': 'Log', 'Idioma': 'Language', 'Exportar a Excel': 'Export to Excel',
-  'Descarga todos tus datos en un archivo .xlsx con tres hojas: series, entrenos y rutinas.': 'Download all your data as an .xlsx file with three sheets: sets, workouts and routines.',
+  'Para entrar en la app sigues usando el mismo usuario o email de siempre.': 'You still sign in with your usual username or email.', 'Perfil': 'Profile', 'Mis entrenos': 'My workouts', 'Registro': 'Log', 'Idioma': 'Language', 'Exportar a hoja de cálculo': 'Export to a spreadsheet',
+  'Google Sheets: copia todas tus series y abre una hoja nueva; solo tienes que pegar.': 'Google Sheets: copies all your sets and opens a new sheet; you just paste.', 'Abrir en Google Sheets': 'Open in Google Sheets',
+  'Excel: descarga un archivo .xlsx con tres hojas: series, entrenos y rutinas.': 'Excel: downloads an .xlsx file with three sheets: sets, workouts and routines.',
   'Descargar Excel': 'Download Excel', 'Cuenta': 'Account', 'Cerrar sesión': 'Sign out', '¿Guardar los cambios en la rutina?': 'Save the changes to the routine?',
   'Has cambiado los ejercicios o las series. Si dices que sí, la rutina queda como el entreno de hoy.': 'You changed the exercises or sets. If you say yes, the routine will match today’s workout.',
   'Sí, guardar': 'Yes, save', 'Amigos': 'Friends', 'Añadir amigo': 'Add friend', 'Añadir amigo por su usuario': "Add a friend by username", 'Usuario de tu amigo': "Friend's username",
@@ -921,19 +924,34 @@ $('langSel').value = lang;
 $('langSel').onchange = e => { try { localStorage.setItem('gym.lang', e.target.value); } catch {} location.reload(); };
 
 // ---------- Exportar ----------
+const H = EN ? { Fecha: 'Date', Hora: 'Time', Rutina: 'Routine', Ejercicio: 'Exercise', Repeticiones: 'Reps', Series: 'Sets', Récord: 'Record', Inicio: 'Start', Fin: 'End', 'Duración (min)': 'Duration (min)', Entrenos: 'Workouts', Rutinas: 'Routines', 'Sí': 'Yes' } : {};
+const translated = rows => rows.map(o => Object.fromEntries(Object.entries(o).map(([k, v]) => [H[k] || k, H[v] || v])));
+function seriesRows() {
+  const wk = id => data.workouts.find(w => w.id === id);
+  return [...data.entries].sort((a, b) => a.t - b.t).map(e => ({
+    Fecha: e.date.split('-').reverse().join('/'), Hora: hm(e.t), Rutina: wk(e.workoutId)?.name || tr('Serie suelta', 'Single set'), Ejercicio: exName(e.exerciseId),
+    Kg: e.weight, Repeticiones: e.reps, Series: e.sets, Récord: isRecord(e, data.entries) ? 'Sí' : ''
+  }));
+}
+// Google Sheets needs no account setup this way: the rows go through the clipboard as tab-separated text.
+$('gsheet').onclick = async () => {
+  const rows = translated(seriesRows());
+  if (!rows.length) return say(tr('Aún no hay series que exportar.', 'No sets to export yet.'));
+  // Decimal comma in Spanish, or the sheet reads 80.5 as text; an apostrophe keeps a name like «=x» from becoming a formula.
+  const cell = v => typeof v === 'number' ? String(v).replace('.', EN ? '.' : ',') : v.replace(/\s+/g, ' ').replace(/^(?=[=+])/, "'");
+  try { await navigator.clipboard.writeText([Object.keys(rows[0]), ...rows.map(Object.values)].map(r => r.map(cell).join('\t')).join('\n')); }
+  catch (err) { console.error(err); return say(tr('El navegador no deja copiar los datos. Usa «Descargar Excel».', "The browser won't let the app copy your data. Use «Download Excel».")); }
+  const opened = window.open('https://sheets.new', '_blank');
+  say(opened ? tr('Series copiadas. Pégalas en la primera celda de la hoja.', 'Sets copied. Paste them into the first cell of the sheet.')
+    : tr('Series copiadas. Abre sheets.new y pégalas en la primera celda.', 'Sets copied. Open sheets.new and paste them into the first cell.'));
+};
 $('xls').onclick = async () => {
   if (!window.XLSX) { // loaded only when needed
     say(tr('Preparando el archivo…', 'Preparing the file…'));
     try { await new Promise((ok, ko) => { const sc = document.createElement('script'); sc.src = 'https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js'; sc.onload = ok; sc.onerror = ko; document.head.append(sc); }); }
     catch { say(tr('No se pudo preparar el Excel. Revisa la conexión a internet.', 'Could not create the Excel file. Check your internet connection.')); return; }
   }
-  const wk = id => data.workouts.find(w => w.id === id);
-  const H = EN ? { Fecha: 'Date', Hora: 'Time', Rutina: 'Routine', Ejercicio: 'Exercise', Repeticiones: 'Reps', Series: 'Sets', Récord: 'Record', Inicio: 'Start', Fin: 'End', 'Duración (min)': 'Duration (min)', Entrenos: 'Workouts', Rutinas: 'Routines', 'Sí': 'Yes' } : {};
-  const h = rows => rows.map(o => Object.fromEntries(Object.entries(o).map(([k, v]) => [H[k] || k, H[v] || v])));
-  const series = [...data.entries].sort((a, b) => a.t - b.t).map(e => ({
-    Fecha: e.date.split('-').reverse().join('/'), Hora: hm(e.t), Rutina: wk(e.workoutId)?.name || tr('Serie suelta', 'Single set'), Ejercicio: exName(e.exerciseId),
-    Kg: e.weight, Repeticiones: e.reps, Series: e.sets, Récord: isRecord(e, data.entries) ? 'Sí' : ''
-  }));
+  const h = translated, series = seriesRows();
   const entrenos = [...data.workouts].sort((a, b) => a.started - b.started).map(w => ({
     Rutina: w.name, Fecha: w.date.split('-').reverse().join('/'), Inicio: hm(w.started), Fin: hm(w.ended), 'Duración (min)': Math.round((w.ended - w.started) / 60000),
     Series: data.entries.filter(e => e.workoutId === w.id).length
