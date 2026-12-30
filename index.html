@@ -79,7 +79,6 @@ li button{min-height:36px;min-width:44px;padding:0 10px;background:none;border-c
 .sets .pr{display:block;margin:2px auto 0;width:max-content;font-size:11px;padding:0 4px}
 #woTime{font-family:"Barlow Condensed",Barlow,sans-serif;font-size:22px;color:var(--mut);font-variant-numeric:tabular-nums}
 .note{margin-bottom:10px;min-height:40px;font-size:14px}
-#edW .sets{grid-template-columns:2.5em minmax(0,1fr) minmax(0,1fr)}
 #edW{width:min(420px,90vw)}
 .exh{display:flex;align-items:center;gap:6px;margin-bottom:10px}
 .mv{min-height:40px;width:40px;padding:0;font-size:18px}
@@ -281,7 +280,7 @@ section:not([hidden]){animation:rise .3s ease-out}
     <p id="acctEmail" style="white-space:normal"></p>
     <button type="button" id="out">Cerrar sesión</button>
   </div>
-  <p class="msg" style="text-align:center">GymTrack · versión 27-12 22:00</p>
+  <p class="msg" style="text-align:center">GymTrack · versión 30-12 14:03</p>
 </section>
 
 <!-- Perfil -->
@@ -312,6 +311,7 @@ section:not([hidden]){animation:rise .3s ease-out}
 <dialog id="edW" aria-labelledby="edWTitle">
   <h3 id="edWTitle" style="margin-bottom:12px"></h3>
   <form id="edWForm"><div id="edWList"></div>
+    <p class="msg" id="edWMsg" role="status" style="margin:0"></p>
     <div class="bar"><button class="pri" type="submit">Guardar</button><button type="button" id="edWNo">Cancelar</button></div></form>
 </dialog>
 <dialog id="sum" aria-labelledby="sumTitle">
@@ -848,7 +848,7 @@ function logHtml(d, mine, who) {
       <div class="fold"><div>
         ${byEx.map(id => `<div class="exb"><h4>${esc(exName(id))}</h4><ol>${es.filter(e => e.exerciseId === id).map((e, k) =>
           `<li><span>${tr('Serie', 'Set')} ${k + 1}</span><span><b>${esc(e.weight)} kg</b> × ${esc(e.reps)}${isRecord(e, d.entries) ? '<span class="pr">PR</span>' : ''}</span></li>`).join('')}</ol></div>`).join('')}
-        ${mine || w.mine ? `<div class="bar"><button type="button" data-wedit="${esc(w.id)}">${tr('Corregir pesos', 'Fix weights')}</button><span class="grow"></span><button class="ghost" type="button" data-wdel="${esc(w.id)}">${tr('Borrar entreno', 'Delete workout')}</button></div>` : ''}
+        ${mine || w.mine ? `<div class="bar"><button type="button" data-wedit="${esc(w.id)}">${tr('Editar entreno', 'Edit workout')}</button><span class="grow"></span><button class="ghost" type="button" data-wdel="${esc(w.id)}">${tr('Borrar entreno', 'Delete workout')}</button></div>` : ''}
       </div></div>
     </li>`;
   }).join('') : `<li class="empty">${mine ? tr('Aún no hay entrenos. Empieza una rutina y al terminar aparecerá aquí.', 'No workouts yet. Start a routine and it will show up here when you finish.') : who ? tr('Aún no hay entrenos tuyos ni de tus amigos. Empieza una rutina y aparecerá aquí.', 'No workouts from you or your friends yet. Start a routine and it will show up here.') : tr('Todavía no tiene entrenos.', 'No workouts yet.')}</li>`;
@@ -874,29 +874,48 @@ async function delWorkout(b) {
   if (ok) { say(tr('Entreno borrado.', 'Workout deleted.')); render(); }
 }
 
-// Fix the kg and reps of a finished workout, in a dialog so a background reload never wipes what's being typed.
+// Fix a finished workout (kg, reps, sets added or removed), in a dialog so a background reload never wipes what's being typed.
+let edIds = []; // the workout's sets when the dialog was opened
+const edRow = (e, k) => `<div class="sets" data-e="${esc(e.id)}" data-ex="${esc(e.exerciseId)}" role="group" aria-label="${tr('Serie', 'Set')} ${k}"><span class="n">${k}</span>
+      <input type="number" inputmode="decimal" step="any" min="0" required value="${esc(e.weight)}" aria-label="${esc(exName(e.exerciseId))}, kg">
+      <input type="number" inputmode="numeric" step="1" min="1" required value="${esc(e.reps)}" aria-label="${esc(exName(e.exerciseId))}, reps">
+      <button type="button" class="ok" data-edrm aria-label="${esc(exName(e.exerciseId))}, ${tr('quitar serie', 'remove set')}">✕</button></div>`;
 function editWorkout(b) {
   if (!b) return;
   const w = data.workouts.find(x => x.id === b.dataset.wedit); if (!w) return;
   const es = data.entries.filter(e => e.workoutId === w.id).sort((a, b) => a.t - b.t);
+  edIds = es.map(e => e.id); $('edW').dataset.w = w.id; $('edWMsg').textContent = '';
   $('edWTitle').textContent = `${w.name} · ${fmtDate(w.date)}`;
   $('edWList').innerHTML = [...new Set(es.map(e => e.exerciseId))].map(id => `<div class="exb"><h4>${esc(exName(id))}</h4>
-    <div class="sets"><span class="h">${tr('Serie', 'Set')}</span><span class="h">Kg</span><span class="h">Reps</span></div>
-    ${es.filter(e => e.exerciseId === id).map((e, k) => `<div class="sets" data-e="${esc(e.id)}"><span class="n">${k + 1}</span>
-      <input type="number" inputmode="decimal" step="any" min="0" required value="${esc(e.weight)}" aria-label="${esc(exName(id))}, kg ${tr('serie', 'set')} ${k + 1}">
-      <input type="number" inputmode="numeric" step="1" min="1" required value="${esc(e.reps)}" aria-label="${esc(exName(id))}, reps ${tr('serie', 'set')} ${k + 1}"></div>`).join('')}</div>`).join('');
+    <div class="sets"><span class="h">${tr('Serie', 'Set')}</span><span class="h">Kg</span><span class="h">Reps</span><span></span></div>
+    ${es.filter(e => e.exerciseId === id).map((e, k) => edRow(e, k + 1)).join('')}
+    <button type="button" class="ghost" data-edadd="${esc(id)}">${tr('+ Añadir serie', '+ Add set')}</button></div>`).join('');
   $('edW').showModal();
 }
+$('edWList').addEventListener('click', e => {
+  const add = e.target.closest('[data-edadd]'), rm = e.target.closest('[data-edrm]'), box = e.target.closest('.exb');
+  if (add) { add.insertAdjacentHTML('beforebegin', edRow({ id: uid(), exerciseId: add.dataset.edadd, weight: '', reps: '' }, 0)); add.previousElementSibling.querySelector('input').focus(); }
+  else if (rm) { rm.closest('.sets').remove(); box.querySelector('[data-edadd]').focus(); }
+  else return;
+  box.querySelectorAll('.n').forEach((n, i) => { n.textContent = i + 1; n.parentElement.setAttribute('aria-label', `${tr('Serie', 'Set')} ${i + 1}`); });
+});
 $('edWNo').onclick = () => $('edW').close();
 $('edWForm').addEventListener('submit', async e => {
   e.preventDefault();
-  const changed = [...$('edWList').querySelectorAll('[data-e]')].flatMap(row => {
-    const old = data.entries.find(x => x.id === row.dataset.e), [weight, reps] = [...row.querySelectorAll('input')].map(i => +i.value);
-    return old && (old.weight !== weight || old.reps !== reps) ? [{ ...old, weight, reps }] : [];
+  const w = data.workouts.find(x => x.id === $('edW').dataset.w), rows = [...$('edWList').querySelectorAll('[data-e]')];
+  if (!rows.length) { $('edWMsg').textContent = tr('No queda ninguna serie. Para quitarlo entero, usa «Borrar entreno».', 'No sets left. To remove it all, use «Delete workout».'); return; }
+  const left = new Set(rows.map(r => r.dataset.e)), gone = edIds.filter(id => !left.has(id) && data.entries.some(x => x.id === id));
+  const changed = rows.flatMap((row, i) => {
+    const { e: id, ex: exerciseId } = row.dataset, old = data.entries.find(x => x.id === id), [weight, reps] = [...row.querySelectorAll('input')].map(i => +i.value);
+    if (old) return old.weight !== weight || old.reps !== reps ? [{ ...old, weight, reps }] : [];
+    if (!w || edIds.includes(id)) return []; // deleted meanwhile on another device
+    // A new set goes right after the exercise's last one, so order and records follow the day it was done.
+    const t = Math.max(w.started, ...data.entries.filter(x => x.workoutId === w.id && x.exerciseId === exerciseId).map(x => x.t)) + i + 1;
+    return [{ id, exerciseId, workoutId: w.id, date: w.date, weight, sets: 1, reps, t }];
   });
-  if (changed.length && !await safe(() => store.put('entries', changed))) return;
+  if (!await safe(async () => { if (changed.length) await store.put('entries', changed); if (gone.length) await store.del('entries', gone); })) { $('edWMsg').textContent = $('msg').textContent; return; }
   $('edW').close();
-  if (changed.length) { say(tr('Entreno corregido.', 'Workout updated.')); render(); }
+  if (changed.length || gone.length) { say(tr('Entreno corregido.', 'Workout updated.')); render(); }
 });
 
 // ---------- Amigos ----------
