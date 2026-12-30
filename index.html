@@ -280,7 +280,7 @@ section:not([hidden]){animation:rise .3s ease-out}
     <p id="acctEmail" style="white-space:normal"></p>
     <button type="button" id="out">Cerrar sesión</button>
   </div>
-  <p class="msg" style="text-align:center">GymTrack · versión 30-12 14:09</p>
+  <p class="msg" style="text-align:center">GymTrack · versión 30-12 14:12</p>
 </section>
 
 <!-- Perfil -->
@@ -311,9 +311,7 @@ section:not([hidden]){animation:rise .3s ease-out}
 <dialog id="edW" aria-labelledby="edWTitle">
   <h3 id="edWTitle" style="margin-bottom:12px"></h3>
   <form id="edWForm">
-    <div class="row" style="grid-template-columns:repeat(2,minmax(0,1fr))"><div><label for="edWIni">Inicio</label><input id="edWIni" type="time" required></div>
-      <div><label for="edWFin">Fin</label><input id="edWFin" type="time" required></div></div>
-    <p class="msg" id="edWDur" role="status" style="margin:0"></p>
+    <label for="edWMin">Tiempo de entreno (minutos)</label><input id="edWMin" type="number" inputmode="numeric" step="1" min="1" required>
     <div id="edWList"></div>
     <p class="msg" id="edWMsg" role="status" style="margin:0"></p>
     <div class="bar"><button class="pri" type="submit">Guardar</button><button type="button" id="edWNo">Cancelar</button></div></form>
@@ -362,7 +360,7 @@ const HTML_EN = {
   'Has cambiado los ejercicios o las series. Si dices que sí, la rutina queda como el entreno de hoy.': 'You changed the exercises or sets. If you say yes, the routine will match today’s workout.',
   'Sí, guardar': 'Yes, save', 'Amigos': 'Friends', 'Añadir amigo': 'Add friend', 'Añadir amigo por su usuario': "Add a friend by username", 'Usuario de tu amigo': "Friend's username",
   'Enviar': 'Send', 'Solicitudes recibidas': 'Requests received', 'Solicitudes enviadas': 'Requests sent', 'Mis amigos': 'My friends',
-  'Para tener amigos necesitas entrar con una cuenta.': 'You need to sign in to have friends.', '← Amigos': '← Friends', 'Su registro': 'Their log', 'Comparar': 'Compare', 'Comparación': 'Comparison', 'Seguir entrenando': 'Keep training', 'Inicio': 'Start', 'Fin': 'End', 'Ejercicios de la rutina': 'Routine exercises', 'Hecho': 'Done', 'Mes anterior': 'Previous month', 'Mes siguiente': 'Next month', 'Entrar': 'Sign in'
+  'Para tener amigos necesitas entrar con una cuenta.': 'You need to sign in to have friends.', '← Amigos': '← Friends', 'Su registro': 'Their log', 'Comparar': 'Compare', 'Comparación': 'Comparison', 'Seguir entrenando': 'Keep training', 'Tiempo de entreno (minutos)': 'Workout time (minutes)', 'Ejercicios de la rutina': 'Routine exercises', 'Hecho': 'Done', 'Mes anterior': 'Previous month', 'Mes siguiente': 'Next month', 'Entrar': 'Sign in'
 };
 if (EN) {
   document.documentElement.lang = 'en';
@@ -878,21 +876,8 @@ async function delWorkout(b) {
   if (ok) { say(tr('Entreno borrado.', 'Workout deleted.')); render(); }
 }
 
-// Fix a finished workout (start and end, kg, reps, sets added or removed), in a dialog so a background reload never wipes what's being typed.
+// Fix a finished workout (duration, kg, reps, sets added or removed), in a dialog so a background reload never wipes what's being typed.
 let edIds = []; // the workout's sets when the dialog was opened
-let edTime = null; // new { started, ended }, only once a time is touched
-const hhmm = t => { const d = new Date(t); return `${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`; };
-// Both times on the day it started; an end earlier than the start means it went past midnight.
-function workoutTimes(started, ini, fin) {
-  const at = (s, day) => { const d = new Date(started), [h, m] = s.split(':'); d.setDate(d.getDate() + day); return d.setHours(h, m, 0, 0); };
-  return { started: at(ini, 0), ended: at(fin, fin < ini ? 1 : 0) };
-}
-const edDur = w => { $('edWDur').textContent = `${tr('Duración', 'Duration')}: ${dur(w.ended - w.started)}`; };
-$('edWForm').addEventListener('input', e => {
-  if (e.target !== $('edWIni') && e.target !== $('edWFin')) return;
-  const w = data.workouts.find(x => x.id === $('edW').dataset.w); if (!w || !$('edWIni').value || !$('edWFin').value) return;
-  edTime = workoutTimes(w.started, $('edWIni').value, $('edWFin').value); edDur(edTime);
-});
 const edRow = (e, k) => `<div class="sets" data-e="${esc(e.id)}" data-ex="${esc(e.exerciseId)}" role="group" aria-label="${tr('Serie', 'Set')} ${k}"><span class="n">${k}</span>
       <input type="number" inputmode="decimal" step="any" min="0" required value="${esc(e.weight)}" aria-label="${esc(exName(e.exerciseId))}, kg">
       <input type="number" inputmode="numeric" step="1" min="1" required value="${esc(e.reps)}" aria-label="${esc(exName(e.exerciseId))}, reps">
@@ -902,7 +887,7 @@ function editWorkout(b) {
   const w = data.workouts.find(x => x.id === b.dataset.wedit); if (!w) return;
   const es = data.entries.filter(e => e.workoutId === w.id).sort((a, b) => a.t - b.t);
   edIds = es.map(e => e.id); $('edW').dataset.w = w.id; $('edWMsg').textContent = '';
-  edTime = null; $('edWIni').value = hhmm(w.started); $('edWFin').value = hhmm(w.ended); edDur(w);
+  $('edWMin').value = $('edWMin').defaultValue = Math.max(1, Math.floor((w.ended - w.started) / 60000));
   $('edWTitle').textContent = `${w.name} · ${fmtDate(w.date)}`;
   $('edWList').innerHTML = [...new Set(es.map(e => e.exerciseId))].map(id => `<div class="exb"><h4>${esc(exName(id))}</h4>
     <div class="sets"><span class="h">${tr('Serie', 'Set')}</span><span class="h">Kg</span><span class="h">Reps</span><span></span></div>
@@ -922,7 +907,7 @@ $('edWForm').addEventListener('submit', async e => {
   e.preventDefault();
   const w = data.workouts.find(x => x.id === $('edW').dataset.w), rows = [...$('edWList').querySelectorAll('[data-e]')];
   if (!rows.length) { $('edWMsg').textContent = tr('No queda ninguna serie. Para quitarlo entero, usa «Borrar entreno».', 'No sets left. To remove it all, use «Delete workout».'); return; }
-  if (edTime && edTime.ended === edTime.started) { $('edWMsg').textContent = tr('El inicio y el fin no pueden ser la misma hora.', 'Start and end cannot be the same time.'); return; }
+  const newTime = $('edWMin').value !== $('edWMin').defaultValue; // the start stays; only how long it lasted changes
   const left = new Set(rows.map(r => r.dataset.e)), gone = edIds.filter(id => !left.has(id) && data.entries.some(x => x.id === id));
   const changed = rows.flatMap((row, i) => {
     const { e: id, ex: exerciseId } = row.dataset, old = data.entries.find(x => x.id === id), [weight, reps] = [...row.querySelectorAll('input')].map(i => +i.value);
@@ -932,9 +917,9 @@ $('edWForm').addEventListener('submit', async e => {
     const t = Math.max(w.started, ...data.entries.filter(x => x.workoutId === w.id && x.exerciseId === exerciseId).map(x => x.t)) + i + 1;
     return [{ id, exerciseId, workoutId: w.id, date: w.date, weight, sets: 1, reps, t }];
   });
-  if (!await safe(async () => { if (changed.length) await store.put('entries', changed); if (gone.length) await store.del('entries', gone); if (w && edTime) await store.put('workouts', { ...w, ...edTime }); })) { $('edWMsg').textContent = $('msg').textContent; return; }
+  if (!await safe(async () => { if (changed.length) await store.put('entries', changed); if (gone.length) await store.del('entries', gone); if (w && newTime) await store.put('workouts', { ...w, ended: w.started + $('edWMin').value * 60000 }); })) { $('edWMsg').textContent = $('msg').textContent; return; }
   $('edW').close();
-  if (changed.length || gone.length || edTime) { say(tr('Entreno corregido.', 'Workout updated.')); render(); }
+  if (changed.length || gone.length || newTime) { say(tr('Entreno corregido.', 'Workout updated.')); render(); }
 });
 
 // ---------- Amigos ----------
